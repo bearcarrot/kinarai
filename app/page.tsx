@@ -1,48 +1,5 @@
-import Image from "next/image";
-import { ArrowRight, Bell, CalendarDays, ChevronDown, Compass, Heart, Leaf, MapPin, Plus, RefreshCw, Sparkles, Wallet } from "lucide-react";
-
-const quickPicks = [
-  { title: "อาหารตามสั่ง", detail: "เร็ว · เลือกได้หลากหลาย", image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=700&q=85", tag: "ยอดนิยม" },
-  { title: "ก๋วยเตี๋ยว", detail: "อิ่มสบาย · ไม่หนักเกินไป", image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=700&q=85", tag: "กินง่าย" },
-  { title: "อาหารญี่ปุ่น", detail: "ข้าว · เส้น · ซุป", image: "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=700&q=85", tag: "อยากลอง" },
-];
+import { KinraiApp } from "@/components/kinrai-app";
 
 export default function HomePage() {
-  return (
-    <main className="min-h-screen bg-[#fff9f2] text-[#27231f]">
-      <header className="sticky top-0 z-30 border-b border-[#eee5d9] bg-[#fff9f2]/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 lg:px-8">
-          <a href="#" className="flex items-center gap-2.5" aria-label="Kinrai home"><span className="grid size-10 place-items-center rounded-2xl bg-[#e86f51] text-xl text-white">กิน</span><span className="text-[22px] font-extrabold tracking-tight">kinrai<span className="text-[#e86f51]">.</span></span></a>
-          <nav className="hidden items-center gap-8 text-sm font-semibold text-[#81776c] md:flex"><a className="text-[#27231f]" href="#today">วันนี้</a><a href="#ideas">ไอเดียอาหาร</a><a href="#planner">แพลนมื้ออาหาร</a><a href="#together">พื้นที่ของเรา</a></nav>
-          <div className="flex items-center gap-3"><button className="grid size-10 place-items-center rounded-full border border-[#eee5d9] bg-white text-[#74695f]" aria-label="Notifications"><Bell size={18}/></button><button className="flex items-center gap-2 rounded-full bg-white py-1.5 pl-1.5 pr-3 shadow-sm ring-1 ring-[#eee5d9]"><span className="grid size-8 place-items-center rounded-full bg-[#f7d8c8] text-sm font-bold text-[#8d4b36]">P</span><span className="hidden text-sm font-semibold sm:inline">พื้นที่ของเรา</span><ChevronDown size={15}/></button></div>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-7xl px-5 pb-16 pt-8 lg:px-8 lg:pt-12">
-        <section className="mb-9 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-          <div><p className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#e86f51]"><span className="size-2 rounded-full bg-[#e86f51]"/> SATURDAY, 26 DECEMBER 2026</p><h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">วันนี้กินอะไรดี? <span className="text-[#e86f51]">🍽</span></h1><p className="mt-2 text-[#81776c]">ไม่ต้องคิดคนเดียวแล้ว ให้ Kinrai ช่วยเลือกมื้อที่ใช่สำหรับเราสองคน</p></div>
-          <button className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#e8ddd0] bg-white px-5 text-sm font-bold shadow-sm transition hover:-translate-y-0.5"><CalendarDays size={17}/> วางแผนมื้ออาหาร <ArrowRight size={16}/></button>
-        </section>
-
-        <section id="today" className="grid gap-5 lg:grid-cols-[1.55fr_1fr]">
-          <div className="relative min-h-[390px] overflow-hidden rounded-[30px] bg-[#332b25] text-white shadow-[0_20px_55px_-35px_rgba(76,49,34,.5)]">
-            <Image src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=1400&q=90" alt="A colorful fresh meal bowl" fill priority className="object-cover opacity-65"/><div className="absolute inset-0 bg-gradient-to-r from-[#201b17]/90 via-[#201b17]/55 to-transparent"/>
-            <div className="relative flex min-h-[390px] max-w-xl flex-col justify-between p-7 sm:p-10"><div><span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-bold backdrop-blur"><Sparkles size={14}/> PICK FOR BOTH OF YOU</span><h2 className="mt-7 text-3xl font-extrabold leading-tight sm:text-4xl">มื้อนี้ลอง<br/>ข้าวหน้าไก่ย่าง<br/>ซอสกระเทียม</h2><p className="mt-3 max-w-sm text-sm leading-6 text-white/80">เข้ากับความชอบของทั้งคู่ ทำง่าย ใช้เวลาไม่นาน และยังอยู่ในงบวันนี้</p></div><div className="flex flex-wrap items-end justify-between gap-4"><div className="flex gap-5 text-sm"><span><span className="block text-white/60">งบประมาณ</span><b className="mt-1 block text-lg">฿120–160</b></span><span><span className="block text-white/60">ใช้เวลา</span><b className="mt-1 block text-lg">25 นาที</b></span><span><span className="block text-white/60">ความเข้ากัน</span><b className="mt-1 block text-lg">เหมาะกับทั้งคู่</b></span></div><button className="inline-flex h-11 items-center gap-2 rounded-full bg-[#e86f51] px-5 text-sm font-bold text-white transition hover:bg-[#d85e43]">ดูเมนูนี้ <ArrowRight size={16}/></button></div></div>
-          </div>
-          <div className="flex flex-col gap-5">
-            <div className="rounded-[28px] border border-[#eee5d9] bg-white p-6 shadow-sm"><div className="flex items-center justify-between"><div className="flex items-center gap-2 text-sm font-bold"><Heart size={17} className="text-[#e86f51]"/> ความชอบของเรา</div><span className="rounded-full bg-[#eef3e9] px-3 py-1 text-xs font-bold text-[#64866b]">2 สมาชิก</span></div><div className="mt-5 flex items-center gap-3"><div className="grid size-11 place-items-center rounded-full bg-[#f7d8c8] font-bold text-[#8d4b36]">P</div><div className="min-w-0 flex-1"><p className="text-sm font-bold">คุณ</p><p className="text-xs text-[#958a7f]">ชอบอาหารรสจัด · ไม่ชอบผักชี</p></div><span className="text-xs font-bold text-[#64866b]">พร้อมแล้ว</span></div><div className="my-4 border-t border-dashed border-[#eee5d9]"/><div className="flex items-center gap-3"><div className="grid size-11 place-items-center rounded-full bg-[#e4eadb] font-bold text-[#64866b]">A</div><div className="min-w-0 flex-1"><p className="text-sm font-bold">คนที่บ้าน</p><p className="text-xs text-[#958a7f]">ชอบไก่ · ขอไม่เผ็ดมาก</p></div><span className="text-xs font-bold text-[#64866b]">พร้อมแล้ว</span></div><button className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#fff5ed] py-3 text-sm font-bold text-[#c55b42]"><Plus size={16}/> เพิ่มความชอบของเรา</button></div>
-            <div className="flex-1 rounded-[28px] bg-[#e9efe4] p-6"><div className="flex items-center gap-2 text-sm font-bold text-[#526b53]"><Wallet size={17}/> งบอาหารวันนี้</div><div className="mt-3 flex items-end justify-between"><div><span className="text-3xl font-extrabold text-[#354d38]">฿420</span><span className="ml-1 text-sm text-[#71866e]">/ ฿600</span></div><span className="text-xs font-bold text-[#64866b]">เหลือ ฿180</span></div><div className="mt-4 h-2 overflow-hidden rounded-full bg-white/80"><div className="h-full w-[70%] rounded-full bg-[#64866b]"/></div><p className="mt-3 text-xs text-[#71866e]">ใช้ไป 70% ของงบที่ตั้งไว้ · สำหรับ 2 คน</p></div>
-          </div>
-        </section>
-
-        <section id="ideas" className="mt-12"><div className="mb-5 flex items-end justify-between"><div><p className="text-xs font-bold tracking-[.16em] text-[#c17c61]">FIND YOUR NEXT MEAL</p><h2 className="mt-1 text-2xl font-extrabold">อยากกินแบบไหนดี?</h2><p className="mt-1 text-sm text-[#81776c]">เลือกแนวที่อยากกิน หรือให้เราสุ่มให้ก็ได้</p></div><a href="#" className="hidden items-center gap-1 text-sm font-bold text-[#c55b42] sm:flex">ดูทั้งหมด <ArrowRight size={15}/></a></div>
-          <div className="grid gap-4 sm:grid-cols-3">{quickPicks.map((item) => <article key={item.title} className="group overflow-hidden rounded-[24px] border border-[#eee5d9] bg-white transition hover:-translate-y-1 hover:shadow-lg"><div className="relative h-44 overflow-hidden"><Image src={item.image} alt={item.title} fill className="object-cover transition duration-500 group-hover:scale-105"/><span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-bold text-[#6b5b4d] backdrop-blur">{item.tag}</span></div><div className="flex items-center justify-between p-5"><div><h3 className="font-extrabold">{item.title}</h3><p className="mt-1 text-xs text-[#958a7f]">{item.detail}</p></div><span className="grid size-9 place-items-center rounded-full bg-[#fff2e9] text-[#d56b4e]"><ArrowRight size={17}/></span></div></article>)}</div>
-        </section>
-
-        <section id="planner" className="mt-12 grid gap-4 md:grid-cols-2"><div className="rounded-[26px] border border-[#eee5d9] bg-white p-6"><div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-2xl bg-[#fff0e8] text-[#d56b4e]"><RefreshCw size={20}/></span><div><h3 className="font-extrabold">สุ่มเมนูให้เรา</h3><p className="text-xs text-[#958a7f]">เลือกจากสิ่งที่ทั้งคู่กินได้จริง</p></div></div><button className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#e86f51] py-3.5 text-sm font-bold text-white transition hover:bg-[#d85e43]">สุ่มอาหารเลย <Sparkles size={16}/></button></div><div id="together" className="rounded-[26px] border border-[#eee5d9] bg-white p-6"><div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-2xl bg-[#edf2e8] text-[#64866b]"><Compass size={20}/></span><div><h3 className="font-extrabold">หาร้านใกล้เรา</h3><p className="text-xs text-[#958a7f]">ค้นหาร้านตามเมนู งบ และระยะทาง</p></div></div><button className="mt-5 flex w-full items-center justify-center gap-2 rounded-full border border-[#dce5d5] bg-[#f4f7f0] py-3.5 text-sm font-bold text-[#526b53]">ค้นหาร้านอาหาร <MapPin size={16}/></button></div></section>
-
-        <footer className="mt-14 flex flex-col items-center justify-between gap-3 border-t border-[#eee5d9] pt-6 text-xs text-[#a1968b] sm:flex-row"><span>© 2026 Kinrai · Less Thinking. More Eating.</span><span className="flex items-center gap-1"><Leaf size={13}/> Made for better everyday meals</span></footer>
-      </div>
-    </main>
-  );
+  return <KinraiApp />;
 }
