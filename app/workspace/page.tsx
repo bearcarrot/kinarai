@@ -364,15 +364,21 @@ export default async function WorkspacePage() {
     const amount = Number(formData.get("amount"));
     const description = String(formData.get("description") ?? "").trim().slice(0, 200);
     const budgetId = String(formData.get("budget_id") ?? "");
-    if (!Number.isFinite(amount) || amount < 0 || (budgetId && !/^[0-9a-f-]{36}$/i.test(budgetId))) redirect("/workspace?error=จำนวนเงินไม่ถูกต้อง");
+    const spentDate = String(formData.get("spent_at") ?? "");
+    if (!Number.isFinite(amount) || amount < 0 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(spentDate) ||
+        (budgetId && !/^[0-9a-f-]{36}$/i.test(budgetId))) redirect("/workspace?error=จำนวนเงินหรือวันที่ไม่ถูกต้อง");
+    const parsedSpentDate = new Date(spentDate + "T00:00:00.000Z");
+    if (Number.isNaN(parsedSpentDate.getTime()) || parsedSpentDate.toISOString().slice(0, 10) !== spentDate) redirect("/workspace?error=วันที่ค่าใช้จ่ายไม่ถูกต้อง");
     let safeBudgetId: string | null = null;
     if (budgetId) {
-      const { data: budget, error: budgetError } = await supabase.from("household_budgets").select("id").eq("id", budgetId).eq("household_id", household.id).maybeSingle();
+      const { data: budget, error: budgetError } = await supabase.from("household_budgets").select("id,starts_on,ends_on").eq("id", budgetId).eq("household_id", household.id).maybeSingle();
       if (budgetError || !budget) redirect("/workspace?error=ไม่พบงบประมาณของครัวเรือนนี้");
+      if (spentDate < budget.starts_on || spentDate > budget.ends_on) redirect("/workspace?error=วันที่ค่าใช้จ่ายอยู่นอกช่วงงบประมาณ");
       safeBudgetId = budget.id;
     }
     const { error } = await supabase.from("food_expenses").insert({
-      household_id: household.id, budget_id: safeBudgetId, recorded_by: user.id, amount, description: description || null,
+      household_id: household.id, budget_id: safeBudgetId, recorded_by: user.id, amount,
+      description: description || null, spent_at: spentDate + "T12:00:00.000Z",
     });
     if (error) redirect("/workspace?error=บันทึกค่าใช้จ่ายไม่สำเร็จ");
     revalidatePath("/workspace");
@@ -456,7 +462,7 @@ export default async function WorkspacePage() {
               <input name="starts_on" type="date" required className="min-h-11 rounded-xl border border-[#eaded2] px-3 text-base"/><input name="ends_on" type="date" required className="min-h-11 rounded-xl border border-[#eaded2] px-3 text-base"/>
               <button className="min-h-11 rounded-xl bg-[#e86f51] px-4 font-semibold text-white sm:col-span-2">บันทึกงบประมาณ</button>
             </form>
-            <form action={addExpense} className="grid gap-2 sm:grid-cols-2"><input name="amount" type="number" min="0" step="0.01" required placeholder="ค่าใช้จ่าย (บาท)" className="min-h-11 min-w-0 rounded-xl border border-[#eaded2] px-3 text-base"/><input name="description" maxLength={200} placeholder="รายละเอียด เช่น ข้าวเย็น" className="min-h-11 min-w-0 rounded-xl border border-[#eaded2] px-3 text-base"/><select name="budget_id" defaultValue="" className="min-h-11 rounded-xl border border-[#eaded2] bg-white px-3 text-base"><option value="">ไม่ผูกกับงบประมาณ</option>{budgets.map((budget) => <option key={budget.id} value={budget.id}>{budget.period_type} · {budget.starts_on} – {budget.ends_on}</option>)}</select><button className="min-h-11 rounded-xl bg-[#64866b] px-4 font-semibold text-white">เพิ่มค่าใช้จ่าย</button></form>
+            <form action={addExpense} className="grid gap-2 sm:grid-cols-2"><input name="amount" type="number" min="0" step="0.01" required placeholder="ค่าใช้จ่าย (บาท)" className="min-h-11 min-w-0 rounded-xl border border-[#eaded2] px-3 text-base"/><input name="spent_at" type="date" required defaultValue={new Date().toISOString().slice(0,10)} className="min-h-11 min-w-0 rounded-xl border border-[#eaded2] px-3 text-base"/><input name="description" maxLength={200} placeholder="รายละเอียด เช่น ข้าวเย็น" className="min-h-11 min-w-0 rounded-xl border border-[#eaded2] px-3 text-base"/><select name="budget_id" defaultValue="" className="min-h-11 rounded-xl border border-[#eaded2] bg-white px-3 text-base"><option value="">ไม่ผูกกับงบประมาณ</option>{budgets.map((budget) => <option key={budget.id} value={budget.id}>{budget.period_type} · {budget.starts_on} – {budget.ends_on}</option>)}</select><button className="min-h-11 rounded-xl bg-[#64866b] px-4 font-semibold text-white sm:col-span-2">เพิ่มค่าใช้จ่าย</button></form>
             <div className="space-y-2">{budgets.map((budget) => { const spent = expenses.filter((expense) => expense.budget_id === budget.id).reduce((sum, expense) => sum + Number(expense.amount), 0); const amount = Number(budget.amount); const percent = Math.min(100, amount > 0 ? spent / amount * 100 : 0); return <div key={budget.id} className="rounded-lg bg-[#fff9f2] p-3 text-sm"><div className="flex justify-between gap-2"><span>{budget.period_type} · {budget.starts_on} – {budget.ends_on}</span><strong>{money.format(amount)}</strong></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-[#eaded2]"><div className="h-full rounded-full bg-[#64866b]" style={{ width: percent + "%" }}/></div><p className="mt-1 text-xs text-[#756c64]">บันทึกแล้ว {money.format(spent)} · เหลือ {money.format(amount-spent)} · คำนวณจากรายการที่ผูกกับงบ</p></div>; })}{expenses.slice(0,5).map((expense) => <div key={expense.id} className="flex justify-between gap-2 border-b border-[#f0e7df] py-2 text-sm"><span>{expense.description || "ค่าอาหาร"} · {new Date(expense.spent_at).toLocaleDateString("th-TH")}</span><strong>{money.format(Number(expense.amount))}</strong></div>)}</div>
           </article>
 
