@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isVerifiedFoodEligible, type FoodSafetyFood, type FoodSafetyRestriction } from "@/lib/food-safety";
 
+type WorkspaceFood = FoodSafetyFood & { name: string; name_en: string | null; category: string; estimated_price: number | null };
+
 const money = new Intl.NumberFormat("th-TH", { style: "currency", currency: "THB", maximumFractionDigits: 0 });
 
 async function getHouseholdContext() {
@@ -45,7 +47,7 @@ export default async function WorkspacePage() {
   const lists = listsResult.data ?? [];
   const items = itemsResult.data ?? [];
   const restrictions = (restrictionsResult.data ?? []) as FoodSafetyRestriction[];
-  const rawFoods = (foodsResult.data ?? []) as unknown as FoodSafetyFood[];
+  const rawFoods = (foodsResult.data ?? []) as unknown as WorkspaceFood[];
   const foods = restrictionsResult.error ? [] : rawFoods.filter((food) => isVerifiedFoodEligible(food, restrictions));
   const foodName = (id: string | null) => foods.find((food) => food.id === id)?.name ?? "เมนูที่ไม่พบ";
   const totalSpent = expenses.reduce((sum, expense) => sum + Number(expense.amount), 0);
