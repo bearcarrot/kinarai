@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, Bell, CalendarDays, Check, ChefHat, ChevronDown,
+  ArrowRight, Bell, CalendarDays, Check, ChefHat, ChevronDown,
   CircleHelp, Compass, Heart, Home, Leaf, MapPin, Menu, Plus, RefreshCw,
-  Settings2, ShoppingBasket, Sparkles, ThumbsDown, ThumbsUp, Wallet, X
+  Sparkles, ThumbsDown, ThumbsUp, Wallet, X
 } from "lucide-react";
 
 type Meal = { id: string; name: string; en: string; category: string; cuisine: string; price: number; minutes: number; spice: string; image: string; tags: string[] };
@@ -62,7 +62,6 @@ export function KinraiApp() {
   const setPreference = (id:string,value:string) => setPrefs(p=>({...p,[member+":"+id]:value}));
   const addPlan = (id:string) => setPlanned(p=>p.includes(id)?p:[...p,id]);
   const selectedVotes = Object.keys(votes).length;
-  const mealVotes = votes[meal.id] ?? "";
 
   const MealPhoto = ({item,large=false}:{item:Meal;large?:boolean}) => <div className={`relative overflow-hidden bg-[#f2e8dc] ${large?"h-64 sm:h-80":"h-36"}`}><img src={photo(item.image)} alt={item.name} className="h-full w-full object-cover" loading="lazy"/><span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-[#625348]">{item.cuisine} · {item.category}</span></div>;
 
@@ -103,7 +102,7 @@ export function KinraiApp() {
         {tab==="restaurants"&&<div className="rounded-[26px] border border-[#eee5d9] bg-white p-6"><div className="flex items-center gap-3 rounded-xl bg-[#f7f3ee] px-4 py-3"><Compass size={18} className="text-[#81776c]"/><input placeholder="ค้นหาร้านหรือเมนู เช่น ข้าวมันไก่" className="w-full bg-transparent text-sm outline-none"/></div><div className="mt-6 grid min-h-48 place-items-center rounded-2xl bg-[#e9efe4] p-6 text-center"><MapPin size={30} className="text-[#64866b]"/><b className="mt-2 text-[#425a44]">ค้นหาร้านที่มีเมนูตรงใจ</b><p className="mt-1 max-w-sm text-xs leading-5 text-[#71866e]">การค้นหาร้านและแผนที่จริงจะเชื่อมต่อผู้ให้บริการแผนที่ในขั้นตอนถัดไป โดยจะแสดงแหล่งข้อมูลและเวลาที่อัปเดต</p></div><div className="mt-4 flex items-start gap-2 text-xs text-[#81776c]"><CircleHelp size={15}/> ยังไม่แสดงร้านหรือเวลาเปิดจริงจนกว่าจะเชื่อมผู้ให้บริการข้อมูล</div></div>}
       </section>
     </div>
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-[#eee5d9] bg-[#fff9f2]/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl md:hidden"><div className="mx-auto grid max-w-lg grid-cols-5 gap-1">{nav.map(n=><button key={n.id} onClick={()=>setTab(n.id)} className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${tab===n.id?"text-[#d45f44]":"text-[#8b8075"}`}><n.icon size={18}/>{n.label}</button>)}</div></nav>
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-[#eee5d9] bg-[#fff9f2]/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl md:hidden"><div className="mx-auto grid max-w-lg grid-cols-5 gap-1">{nav.map(n=><button key={n.id} onClick={()=>setTab(n.id)} className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${tab===n.id?"text-[#d45f44]":"text-[#8b8075]"}`}><n.icon size={18}/>{n.label}</button>)}</div></nav>
     <footer className="hidden border-t border-[#eee5d9] py-6 text-center text-xs text-[#a1968b] md:block">© 2026 Kinrai · Less Thinking. More Eating.</footer>
   </main>;
 }
