@@ -22,7 +22,12 @@ export async function login(formData: FormData) {
   if (!credentials) redirectWithMessage("กรุณาตรวจสอบอีเมลและรหัสผ่าน");
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(credentials);
-  if (error) redirectWithMessage("เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบข้อมูล");
+  if (error) {
+    if (error.code === "email_not_confirmed") {
+      redirectWithMessage("บัญชียังไม่ได้ยืนยันอีเมล กรุณาเปิดอีเมลยืนยันก่อนเข้าสู่ระบบ");
+    }
+    redirectWithMessage("เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบอีเมลและรหัสผ่าน");
+  }
   revalidatePath("/", "layout");
   redirect("/account");
 }
@@ -36,8 +41,19 @@ export async function signup(formData: FormData) {
     ...credentials,
     options: { data: { display_name: displayName } },
   });
-  if (error) redirectWithMessage("สมัครสมาชิกไม่สำเร็จ กรุณาลองใหม่");
-  if (!data.session) redirectWithMessage("สมัครสำเร็จ โปรดยืนยันอีเมลจากกล่องจดหมายก่อนเข้าสู่ระบบ");
+  if (error) {
+    switch (error.code) {
+      case "over_email_send_rate_limit":
+        redirectWithMessage("ส่งอีเมลยืนยันถี่เกินไป กรุณารอสักครู่ก่อนลองอีกครั้ง และตรวจสอบกล่องจดหมายกับ Spam");
+      case "email_exists":
+        redirectWithMessage("อีเมลนี้มีบัญชีอยู่แล้ว กรุณาเข้าสู่ระบบแทน");
+      case "weak_password":
+        redirectWithMessage("รหัสผ่านไม่ปลอดภัยพอ กรุณาตั้งรหัสผ่านที่คาดเดายากขึ้น");
+      default:
+        redirectWithMessage("สมัครสมาชิกไม่สำเร็จ กรุณาตรวจสอบข้อมูลแล้วลองใหม่ภายหลัง");
+    }
+  }
+  if (!data.session) redirectWithMessage("สมัครสำเร็จแล้ว โปรดยืนยันอีเมลจากกล่องจดหมายหรือ Spam ก่อนเข้าสู่ระบบ");
   revalidatePath("/", "layout");
   redirect("/account");
 }
