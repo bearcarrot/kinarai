@@ -237,10 +237,11 @@ export default async function WorkspacePage() {
     const { supabase, user, household } = await getHouseholdContext();
     const planId = String(formData.get("plan_id") ?? "");
     if (!/^[0-9a-f-]{36}$/i.test(planId)) redirect("/workspace?error=ไม่พบแผนอาหาร");
-    const [planResult, mealsResult, restrictionsResult] = await Promise.all([
+    const [planResult, mealsResult, restrictionsResult, inventoryResult] = await Promise.all([
       supabase.from("meal_plans").select("id,title").eq("id", planId).eq("household_id", household.id).maybeSingle(),
       supabase.from("planned_meals").select("food_id").eq("plan_id", planId).eq("household_id", household.id).not("food_id", "is", null),
       supabase.from("food_restrictions").select("restriction_type,value").eq("household_id", household.id),
+      supabase.from("household_inventory").select("ingredient_id,quantity,unit").eq("household_id", household.id).gt("quantity", 0),
     ]);
     const foodIds = [...new Set((mealsResult.data ?? []).map((meal) => meal.food_id).filter(Boolean) as string[])];
     if (planResult.error || mealsResult.error || restrictionsResult.error || !planResult.data || !foodIds.length) {
@@ -264,8 +265,19 @@ export default async function WorkspacePage() {
         else existing.quantity = existing.quantity === null || link.quantity === null ? null : existing.quantity + Number(link.quantity);
       }
     }
-    const itemsToInsert = [...grouped.values()];
-    if (!itemsToInsert.length) redirect("/workspace?error=เมนูในแผนยังไม่มีรายการวัตถุดิบที่ใช้สร้าง Shopping List");
+    if (inventoryResult.error) redirect("/workspace?error=อ่านสต็อกวัตถุดิบไม่สำเร็จ");
+    const stock = new Map<string, number>();
+    for (const row of inventoryResult.data ?? []) {
+      if (!row.ingredient_id) continue;
+      const key = row.ingredient_id + ":" + (row.unit ?? "");
+      stock.set(key, (stock.get(key) ?? 0) + Number(row.quantity));
+    }
+    const itemsToInsert = [...grouped.entries()].flatMap(([key, item]) => {
+      if (item.quantity === null) return [{ ...item, quantity: null }];
+      const remaining = Math.max(0, item.quantity - (stock.get(key) ?? 0));
+      return remaining > 0 ? [{ ...item, quantity: remaining }] : [];
+    });
+    if (!itemsToInsert.length) redirect("/workspace?saved=inventory-covers-plan");
     const { data: list, error: listError } = await supabase.from("shopping_lists")
       .insert({ household_id: household.id, created_by: user.id, title: "ซื้อของสำหรับ " + planResult.data.title })
       .select("id").single();
