@@ -28,7 +28,7 @@ const nav: { id: Tab; label: string; icon: typeof Home }[] = [
   {id:"home",label:"หน้าหลัก",icon:Home},{id:"random",label:"สุ่มอาหาร",icon:Sparkles},{id:"planner",label:"แพลนมื้อ",icon:CalendarDays},{id:"preferences",label:"ความชอบ",icon:Heart},{id:"decision",label:"ตัดสินใจร่วมกัน",icon:Compass}
 ];
 
-export function KinaraiApp() {
+export function KinraiApp() {
   const router = useRouter();
   const [tab,setTab] = useState<Tab>("home");
   const [meal] = useState<Meal>(meals[0]);
