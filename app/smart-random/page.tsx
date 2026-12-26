@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { SmartRandom } from "@/components/smart-random";
+import { getRestrictionBlockReason, isVerifiedFoodEligible, type FoodSafetyFood, type FoodSafetyRestriction } from "@/lib/food-safety";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ type IngredientLink = {
   } | null;
 };
 
-type FoodRow = {
+type FoodRow = FoodSafetyFood & {
   id: string;
   name: string;
   name_en: string | null;
@@ -27,29 +28,6 @@ type FoodRow = {
   ingredients_verified_at: string;
   food_ingredients: IngredientLink[] | null;
 };
-
-const allergenAliases: Record<string, string> = {
-  peanut: "peanut", peanuts: "peanut", "ถั่วลิสง": "peanut",
-  shellfish: "shellfish", crustacean: "shellfish", shrimp: "shellfish",
-  prawn: "shellfish", crab: "shellfish", lobster: "shellfish",
-  "กุ้ง": "shellfish", "ปู": "shellfish", "หอย": "shellfish",
-  milk: "milk", dairy: "milk", "นม": "milk",
-  egg: "egg", eggs: "egg", "ไข่": "egg",
-  fish: "fish", "ปลา": "fish",
-  soy: "soy", soya: "soy", "ถั่วเหลือง": "soy",
-  wheat: "wheat", gluten: "wheat", "แป้งสาลี": "wheat", "กลูเตน": "wheat",
-  sesame: "sesame", "งา": "sesame",
-  tree_nut: "tree_nut", "tree nut": "tree_nut", almond: "tree_nut",
-  cashew: "tree_nut", walnut: "tree_nut", "อัลมอนด์": "tree_nut",
-  "เม็ดมะม่วงหิมพานต์": "tree_nut",
-};
-
-function canonicalAllergen(value: string) {
-  const normalized = value.trim().toLowerCase()
-    .replace(/^(แพ้|allergy to|allergic to)\s*/i, "")
-    .replace(/\s+/g, " ");
-  return allergenAliases[normalized] ?? null;
-}
 
 export default async function SmartRandomPage() {
   const supabase = await createClient();
@@ -65,7 +43,7 @@ export default async function SmartRandomPage() {
     supabase.from("food_restrictions").select("restriction_type,value,severity").eq("household_id", membership.household_id),
     supabase.from("food_preferences").select("food_id,preference").eq("household_id", membership.household_id),
     supabase.from("foods")
-      .select("id,name,name_en,category,cuisine,image_url,estimated_price,source_name,source_url,verified_at,ingredients_verified_at,food_ingredients(is_optional,ingredients(name,allergen_codes,dietary_tags))")
+      .select("id,is_active,data_status,ingredients_verified,name,name_en,category,cuisine,image_url,estimated_price,source_name,source_url,verified_at,ingredients_verified_at,food_ingredients(is_optional,ingredients(name,allergen_codes,dietary_tags))")
       .eq("is_active", true)
       .eq("data_status", "verified")
       .eq("ingredients_verified", true)
@@ -79,21 +57,9 @@ export default async function SmartRandomPage() {
   const household = householdResult.data;
   if (!household) redirect("/account");
 
-  const restrictions = restrictionsResult.data ?? [];
+  const restrictions = (restrictionsResult.data ?? []) as FoodSafetyRestriction[];
   const preferences = preferencesResult.data ?? [];
   const rawFoods = (foodsResult.data ?? []) as unknown as FoodRow[];
-
-  const unsupportedRestriction = restrictions.find((restriction) => {
-    if (restriction.restriction_type !== "allergy") return true;
-    return !canonicalAllergen(restriction.value);
-  });
-
-  const allergyCodes = new Set(
-    restrictions
-      .filter((restriction) => restriction.restriction_type === "allergy")
-      .map((restriction) => canonicalAllergen(restriction.value))
-      .filter((value): value is string => Boolean(value)),
-  );
 
   const preferenceScore = new Map<string, number>();
   const neverFoods = new Set<string>();
@@ -105,42 +71,22 @@ export default async function SmartRandomPage() {
     preferenceScore.set(preference.food_id, (preferenceScore.get(preference.food_id) ?? 0) + score);
   }
 
-  const eligibleFoods = unsupportedRestriction ? [] : rawFoods.flatMap((food) => {
-    if (!(food.source_url.startsWith("https://") || food.source_url.startsWith("http://"))) return [];
-    const ingredients = (food.food_ingredients ?? [])
-      .map((link) => link.ingredients)
-      .filter((ingredient): ingredient is NonNullable<IngredientLink["ingredients"]> => Boolean(ingredient));
-    if (!ingredients.length || ingredients.length !== (food.food_ingredients ?? []).length || neverFoods.has(food.id)) return [];
-    const hasAllergen = ingredients.some((ingredient) =>
-      (ingredient.allergen_codes ?? []).some((code) => {
-        const canonical = canonicalAllergen(code) ?? code.trim().toLowerCase();
-        return allergyCodes.has(canonical);
-      }),
-    );
-    if (hasAllergen) return [];
+  const eligibleFoods = rawFoods.filter((food) => isVerifiedFoodEligible(food, restrictions)).flatMap((food) => {
+    const ingredients = (food.food_ingredients ?? []).map((link) => link.ingredients).filter(Boolean);
+    if (neverFoods.has(food.id)) return [];
     return [{
-      id: food.id,
-      name: food.name,
-      nameEn: food.name_en,
-      category: food.category,
-      cuisine: food.cuisine,
-      imageUrl: food.image_url,
+      id: food.id, name: food.name, nameEn: food.name_en, category: food.category,
+      cuisine: food.cuisine, imageUrl: food.image_url,
       estimatedPrice: food.estimated_price === null ? null : Number(food.estimated_price),
-      sourceName: food.source_name,
-      sourceUrl: food.source_url,
-      verifiedAt: food.verified_at,
-      ingredients: ingredients.map((ingredient) => ingredient.name),
+      sourceName: food.source_name, sourceUrl: food.source_url, verifiedAt: food.verified_at,
+      ingredients: ingredients.map((ingredient) => ingredient!.name),
       preferenceScore: preferenceScore.get(food.id) ?? 0,
     }];
   });
 
   const blockedReason = restrictionsResult.error || foodsResult.error
     ? "ไม่สามารถอ่านข้อมูลอาหารหรือข้อจำกัดได้ในขณะนี้ ระบบจึงหยุดการสุ่มไว้ก่อน"
-    : unsupportedRestriction
-    ? unsupportedRestriction.restriction_type !== "allergy"
-      ? "มีข้อจำกัดด้านอาหารที่ระบบยังจับคู่กับข้อมูลส่วนผสมแบบตรวจสอบแล้วไม่ได้ จึงหยุดการแนะนำไว้ก่อน"
-      : "มีรายการแพ้อาหารที่ยังไม่รู้จักรหัสสารก่อภูมิแพ้ ระบบจึงหยุดการแนะนำไว้ก่อน"
-    : null;
+    : getRestrictionBlockReason(restrictions);
 
   return (
     <main className="min-h-screen bg-[#fff9f2] px-4 py-8 text-[#27231f] sm:px-6">
