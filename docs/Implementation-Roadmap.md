@@ -20,9 +20,9 @@ The Product Definition and Design System remain the source of truth. This roadma
 ## Food catalog verification status
 
 - The catalog currently contains 37 active menu records.
-- Six recipes have source-matched ingredient lists and are now marked verified in Supabase: fish-ball Pad Kra Pao, cabbage with oyster sauce, stir-fried glass noodles with minced pork, pork skin salad, and Thai suki soup.
+- Eleven recipes have source-matched ingredient lists and are now marked verified in Supabase: fish-ball Pad Kra Pao, cabbage with oyster sauce, stir-fried glass noodles with minced pork, pork skin salad, and Thai suki soup.
 - Current prices remain null for these five recipes; Smart Random asks users to opt in before including foods without a price reference.
-- The other 31 records remain unverified. Known ingredient mismatches are documented in [Food-Verification.md](Food-Verification.md).
+- The other 26 records remain unverified. Known ingredient mismatches are documented in [Food-Verification.md](Food-Verification.md).
 - Recipe verification is not allergen certification. Ingredient-level allergen and dietary verification fields default to false. Households with allergies or dietary restrictions fail closed until all relevant ingredient metadata is verified from appropriate sources.
 
 ## Remaining work before production release
