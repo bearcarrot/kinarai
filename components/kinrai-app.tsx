@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   ArrowRight, Bell, CalendarDays, Check, ChefHat, ChevronDown,
   CircleHelp, Compass, Heart, Home, Leaf, MapPin, Menu, Plus, RefreshCw,
@@ -70,7 +71,7 @@ export function KinraiApp() {
       <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 sm:px-6">
         <button onClick={()=>setTab("home")} className="flex items-center gap-2.5" aria-label="Kinrai home"><span className="grid size-10 place-items-center rounded-2xl bg-[#e86f51] text-white"><ChefHat size={24}/></span><span className="text-[23px] font-extrabold tracking-tight">Kinrai<span className="text-[#e86f51]">.</span><small className="ml-1 text-xs font-semibold text-[#c17c61]">กินไร?</small></span></button>
         <div className="hidden items-center gap-2 rounded-full border border-[#eee5d9] bg-white px-4 py-2 text-xs font-semibold text-[#81776c] md:flex"><Home size={14}/> My Household <ChevronDown size={14}/></div>
-        <div className="flex items-center gap-2"><button aria-label="Notifications" className="grid size-10 place-items-center rounded-full border border-[#eee5d9] bg-white"><Bell size={18}/></button><button onClick={()=>setTab("preferences")} className="grid size-10 place-items-center rounded-full bg-[#f5dfd1] font-bold text-[#8d4b36]">P</button><button onClick={()=>setMobileMenu(v=>!v)} className="grid size-10 place-items-center rounded-full border border-[#eee5d9] bg-white md:hidden" aria-label="Open menu"><Menu size={18}/></button></div>
+        <div className="flex items-center gap-2"><button aria-label="Notifications" className="grid size-10 place-items-center rounded-full border border-[#eee5d9] bg-white"><Bell size={18}/></button><Link href="/login" aria-label="เข้าสู่ระบบหรือบัญชีของคุณ" className="grid size-10 place-items-center rounded-full bg-[#f5dfd1] font-bold text-[#8d4b36]">P</Link><button onClick={()=>setMobileMenu(v=>!v)} className="grid size-10 place-items-center rounded-full border border-[#eee5d9] bg-white md:hidden" aria-label="Open menu"><Menu size={18}/></button></div>
       </div>
     </header>
     <div className="mx-auto grid max-w-7xl md:grid-cols-[220px_1fr]">
