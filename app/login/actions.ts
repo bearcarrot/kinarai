@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -7,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 function readCredentials(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8 || password.length > 128) {
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || password.length < 8 || password.length > 128) {
     return null;
   }
   return { email, password };
@@ -15,6 +16,16 @@ function readCredentials(formData: FormData) {
 
 function redirectWithMessage(message: string): never {
   redirect(`/login?message=${encodeURIComponent(message)}`);
+}
+
+async function getAuthCallbackUrl() {
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+  const forwardedProto = requestHeaders.get("x-forwarded-proto");
+  const protocol = forwardedProto?.split(",")[0]?.trim() || (host?.includes("localhost") ? "http" : "https");
+  const origin = host ? `${protocol}://${host}` : process.env.NEXT_PUBLIC_SITE_URL;
+  if (!origin) throw new Error("Unable to determine the public app URL for email confirmation.");
+  return new URL("/auth/callback?next=%2Faccount", origin).toString();
 }
 
 export async function login(formData: FormData) {
@@ -39,7 +50,10 @@ export async function signup(formData: FormData) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     ...credentials,
-    options: { data: { display_name: displayName } },
+    options: {
+      data: { display_name: displayName },
+      emailRedirectTo: await getAuthCallbackUrl(),
+    },
   });
   if (error) {
     switch (error.code) {
