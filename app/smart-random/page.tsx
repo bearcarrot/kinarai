@@ -40,10 +40,10 @@ export default async function SmartRandomPage() {
 
   const recentCutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const historyCutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-  const [householdResult, restrictionsResult, preferencesResult, foodsResult, feedbackResult] = await Promise.all([
+  const [householdResult, restrictionsResult, preferencesResult, foodsResult, feedbackResult, membersResult] = await Promise.all([
     supabase.from("households").select("id,name").eq("id", membership.household_id).maybeSingle(),
     supabase.from("food_restrictions").select("restriction_type,value,severity").eq("household_id", membership.household_id),
-    supabase.from("food_preferences").select("food_id,preference").eq("household_id", membership.household_id),
+    supabase.from("food_preferences").select("food_id,preference,user_id").eq("household_id", membership.household_id),
     supabase.from("foods")
       .select("id,is_active,data_status,ingredients_verified,name,name_en,category,cuisine,image_url,estimated_price,source_name,source_url,verified_at,ingredients_verified_at,food_ingredients(is_optional,ingredients(name,allergen_codes,dietary_tags))")
       .eq("is_active", true)
@@ -57,6 +57,7 @@ export default async function SmartRandomPage() {
     supabase.from("food_feedback_events").select("food_id,event_type,created_at")
       .eq("household_id", membership.household_id).gte("created_at", historyCutoff)
       .order("created_at", { ascending: false }).limit(200),
+    supabase.from("household_members").select("user_id").eq("household_id", membership.household_id),
   ]);
 
   const household = householdResult.data;
@@ -64,6 +65,7 @@ export default async function SmartRandomPage() {
 
   const restrictions = (restrictionsResult.data ?? []) as FoodSafetyRestriction[];
   const preferences = preferencesResult.data ?? [];
+  const memberIds = (membersResult.data ?? []).map((member) => member.user_id);
   const rawFoods = (foodsResult.data ?? []) as unknown as FoodRow[];
 
   const preferenceScore = new Map<string, number>();
@@ -101,6 +103,7 @@ export default async function SmartRandomPage() {
       sourceName: food.source_name, sourceUrl: food.source_url, verifiedAt: food.verified_at,
       ingredients: ingredients.map((ingredient) => ingredient!.name),
       preferenceScore: (preferenceScore.get(food.id) ?? 0) + (feedbackScore.get(food.id) ?? 0),
+      memberPreferences: memberIds.map((memberId) => preferences.find((preference) => preference.food_id === food.id && preference.user_id === memberId)?.preference ?? "neutral"),
     }];
   });
 

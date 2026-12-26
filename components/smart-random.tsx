@@ -17,6 +17,7 @@ type Food = {
   verifiedAt: string;
   ingredients: string[];
   preferenceScore: number;
+  memberPreferences: string[];
 };
 
 type FeedbackType = "liked" | "skipped" | "rerolled" | "cooked";
@@ -32,13 +33,14 @@ export function SmartRandom({
 }) {
   const [budget, setBudget] = useState(200);
   const [includeUnknownPrice, setIncludeUnknownPrice] = useState(false);
+  const [matchMode, setMatchMode] = useState<"both_must_like" | "flexible" | "weighted_score">("weighted_score");
   const [history, setHistory] = useState<string[]>(recentFoodIds);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [feedbackPending, setFeedbackPending] = useState(false);
 
   const candidates = useMemo(
-    () => foods.filter((food) => food.estimatedPrice === null ? includeUnknownPrice : food.estimatedPrice <= budget),
+    () => foods.filter((food) => (food.estimatedPrice === null ? includeUnknownPrice : food.estimatedPrice <= budget) && (matchMode === "both_must_like" ? food.memberPreferences.length > 0 && food.memberPreferences.every((value) => value === "love" || value === "like") : matchMode === "flexible" ? food.memberPreferences.every((value) => value !== "dislike" && value !== "never") : true),
     [foods, budget],
   );
   const selected = candidates.find((food) => food.id === selectedId) ?? null;
@@ -50,8 +52,8 @@ export function SmartRandom({
       setSelectedId(null);
       return;
     }
-    const maxScore = Math.max(...pool.map((food) => food.preferenceScore));
-    const weightedPool = pool.filter((food) => food.preferenceScore === maxScore);
+    const maxScore = matchMode === "weighted_score" ? Math.max(...pool.map((food) => food.preferenceScore)) : 0;
+    const weightedPool = matchMode === "weighted_score" ? pool.filter((food) => food.preferenceScore === maxScore) : pool;
     const next = weightedPool[Math.floor(Math.random() * weightedPool.length)];
     setSelectedId(next.id);
     setHistory((current) => [next.id, ...current.filter((id) => id !== next.id)].slice(0, 30));
@@ -115,6 +117,12 @@ export function SmartRandom({
       <aside className="space-y-4">
         <div className="rounded-[24px] border border-[#eee5d9] bg-white p-5">
           <h3 className="font-extrabold">ตั้งค่าการสุ่ม</h3>
+          <label className="mt-4 block text-sm font-semibold text-[#81776c]" htmlFor="match-mode">โหมดจับคู่ความชอบ</label>
+          <select id="match-mode" value={matchMode} onChange={(event) => setMatchMode(event.target.value as typeof matchMode)} className="mt-2 min-h-11 w-full rounded-xl border border-[#eaded2] bg-white px-3 text-sm">
+            <option value="both_must_like">ทั้งคู่ต้องชอบ</option>
+            <option value="flexible">ยืดหยุ่น (อนุญาตเฉยๆ)</option>
+            <option value="weighted_score">ถ่วงน้ำหนักตามความชอบ</option>
+          </select>
           <div className="mt-4 flex items-center justify-between text-sm"><label htmlFor="smart-budget" className="font-semibold text-[#81776c]">งบต่อมื้อ</label><b>฿{budget}</b></div>
           <input id="smart-budget" type="range" min="40" max="1000" step="10" value={budget} onChange={(event) => setBudget(Number(event.target.value))} className="mt-3 w-full accent-[#e86f51]"/>
           <label className="mt-3 flex items-start gap-2 text-xs leading-5 text-[#81776c]"><input type="checkbox" checked={includeUnknownPrice} onChange={(event) => setIncludeUnknownPrice(event.target.checked)} className="mt-1 accent-[#e86f51]"/> รวมเมนูที่ไม่มีราคาอ้างอิง (อาจเกินงบ)</label>
