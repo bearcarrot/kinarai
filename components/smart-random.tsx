@@ -44,8 +44,18 @@ export function SmartRandom({
   const [feedbackPending, setFeedbackPending] = useState(false);
 
   const candidates = useMemo(
-    () => foods.filter((food) => (food.estimatedPrice === null ? includeUnknownPrice : food.estimatedPrice <= budget) && (selectedCuisine === "all" || food.cuisine === selectedCuisine) && (selectedCategory === "all" || food.category === selectedCategory) && (matchMode === "both_must_like" ? food.memberPreferences.length > 0 && food.memberPreferences.every((value) => value === "love" || value === "like") : matchMode === "flexible" ? food.memberPreferences.every((value) => value !== "dislike" && value !== "never") : true),
-    [foods, budget],
+    () => foods.filter((food) => {
+      const withinBudget = food.estimatedPrice === null ? includeUnknownPrice : food.estimatedPrice <= budget;
+      const matchesCuisine = selectedCuisine === "all" || food.cuisine === selectedCuisine;
+      const matchesCategory = selectedCategory === "all" || food.category === selectedCategory;
+      const matchesMode = matchMode === "both_must_like"
+        ? food.memberPreferences.length > 0 && food.memberPreferences.every((value) => value === "love" || value === "like")
+        : matchMode === "flexible"
+          ? food.memberPreferences.every((value) => value !== "dislike" && value !== "never")
+          : true;
+      return withinBudget && matchesCuisine && matchesCategory && matchesMode;
+    }),
+    [foods, budget, includeUnknownPrice, selectedCuisine, selectedCategory, matchMode],
   );
   const selected = candidates.find((food) => food.id === selectedId) ?? null;
 
