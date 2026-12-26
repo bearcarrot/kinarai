@@ -109,7 +109,7 @@ export default async function SmartRandomPage() {
     const ingredients = (food.food_ingredients ?? [])
       .map((link) => link.ingredients)
       .filter((ingredient): ingredient is NonNullable<IngredientLink["ingredients"]> => Boolean(ingredient));
-    if (!ingredients.length || neverFoods.has(food.id)) return [];
+    if (!ingredients.length || ingredients.length !== (food.food_ingredients ?? []).length || neverFoods.has(food.id)) return [];
     const hasAllergen = ingredients.some((ingredient) =>
       (ingredient.allergen_codes ?? []).some((code) => {
         const canonical = canonicalAllergen(code) ?? code.trim().toLowerCase();
@@ -133,7 +133,9 @@ export default async function SmartRandomPage() {
     }];
   });
 
-  const blockedReason = unsupportedRestriction
+  const blockedReason = restrictionsResult.error || foodsResult.error
+    ? "ไม่สามารถอ่านข้อมูลอาหารหรือข้อจำกัดได้ในขณะนี้ ระบบจึงหยุดการสุ่มไว้ก่อน"
+    : unsupportedRestriction
     ? unsupportedRestriction.restriction_type !== "allergy"
       ? "มีข้อจำกัดด้านอาหารที่ระบบยังจับคู่กับข้อมูลส่วนผสมแบบตรวจสอบแล้วไม่ได้ จึงหยุดการแนะนำไว้ก่อน"
       : "มีรายการแพ้อาหารที่ยังไม่รู้จักรหัสสารก่อภูมิแพ้ ระบบจึงหยุดการแนะนำไว้ก่อน"
