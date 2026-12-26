@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ArrowRight, ChefHat, ExternalLink, RefreshCw, Sparkles } from "lucide-react";
+import { recordFoodFeedback } from "@/app/actions/food-feedback";
 
 type Food = {
   id: string;
@@ -18,10 +19,22 @@ type Food = {
   preferenceScore: number;
 };
 
-export function SmartRandom({ foods, blockedReason }: { foods: Food[]; blockedReason: string | null }) {
+type FeedbackType = "liked" | "skipped" | "rerolled" | "cooked";
+
+export function SmartRandom({
+  foods,
+  blockedReason,
+  recentFoodIds = [],
+}: {
+  foods: Food[];
+  blockedReason: string | null;
+  recentFoodIds?: string[];
+}) {
   const [budget, setBudget] = useState(200);
-  const [history, setHistory] = useState<string[]>([]);
+  const [history, setHistory] = useState<string[]>(recentFoodIds);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [feedbackMessage, setFeedbackMessage] = useState("");
+  const [feedbackPending, setFeedbackPending] = useState(false);
 
   const candidates = useMemo(
     () => foods.filter((food) => food.estimatedPrice !== null && food.estimatedPrice <= budget),
@@ -40,7 +53,22 @@ export function SmartRandom({ foods, blockedReason }: { foods: Food[]; blockedRe
     const weightedPool = pool.filter((food) => food.preferenceScore === maxScore);
     const next = weightedPool[Math.floor(Math.random() * weightedPool.length)];
     setSelectedId(next.id);
-    setHistory((current) => [next.id, ...current.filter((id) => id !== next.id)].slice(0, 12));
+    setHistory((current) => [next.id, ...current.filter((id) => id !== next.id)].slice(0, 30));
+    setFeedbackMessage("");
+  }
+
+  async function sendFeedback(eventType: FeedbackType) {
+    if (!selected || feedbackPending) return;
+    setFeedbackPending(true);
+    setFeedbackMessage("");
+    const result = await recordFoodFeedback(selected.id, eventType);
+    setFeedbackPending(false);
+    if (!result.ok) {
+      setFeedbackMessage(result.error);
+      return;
+    }
+    setFeedbackMessage(eventType === "liked" ? "บันทึกว่าชอบเมนูนี้แล้ว" : eventType === "cooked" ? "บันทึกมื้อนี้แล้ว" : "รับทราบ ระบบจะปรับการแนะนำครั้งถัดไป");
+    if (eventType !== "liked") roll();
   }
 
   return (
@@ -63,6 +91,12 @@ export function SmartRandom({ foods, blockedReason }: { foods: Food[]; blockedRe
               </div>
               <a href={selected.sourceUrl} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#64866b]"><ExternalLink size={15}/> {selected.sourceName ?? "ดูแหล่งข้อมูลเมนู"}</a>
               <p className="mt-2 text-[11px] text-[#958a7f]">ตรวจสอบข้อมูลเมื่อ {new Date(selected.verifiedAt).toLocaleDateString("th-TH")}</p>
+              <div className="mt-6 grid gap-2 sm:grid-cols-3">
+                <button onClick={() => void sendFeedback("liked")} disabled={feedbackPending} className="min-h-11 rounded-full border border-[#eaded2] px-3 text-xs font-bold disabled:opacity-50">ชอบเมนูนี้</button>
+                <button onClick={() => void sendFeedback("cooked")} disabled={feedbackPending} className="min-h-11 rounded-full bg-[#e9efe4] px-3 text-xs font-bold text-[#526b53] disabled:opacity-50">กินเมนูนี้แล้ว</button>
+                <button onClick={() => void sendFeedback("skipped")} disabled={feedbackPending} className="min-h-11 rounded-full bg-[#fff0e8] px-3 text-xs font-bold text-[#bd5a40] disabled:opacity-50">ไม่เลือกเมนูนี้</button>
+              </div>
+              {feedbackMessage && <p role="status" className="mt-3 text-xs text-[#64866b]">{feedbackMessage}</p>}
             </div>
           </>
         ) : (
@@ -82,7 +116,7 @@ export function SmartRandom({ foods, blockedReason }: { foods: Food[]; blockedRe
           <div className="mt-4 flex items-center justify-between text-sm"><label htmlFor="smart-budget" className="font-semibold text-[#81776c]">งบต่อมื้อ</label><b>฿{budget}</b></div>
           <input id="smart-budget" type="range" min="40" max="1000" step="10" value={budget} onChange={(event) => setBudget(Number(event.target.value))} className="mt-3 w-full accent-[#e86f51]"/>
           <button onClick={roll} disabled={Boolean(blockedReason) || candidates.length === 0} className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#e86f51] text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"><Sparkles size={16}/> สุ่มเมนูที่เหมาะกับเรา</button>
-          <button onClick={roll} disabled={Boolean(blockedReason) || candidates.length === 0} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#eee5d9] text-sm font-bold disabled:opacity-40"><RefreshCw size={15}/> สุ่มอีกครั้ง</button>
+          <button onClick={() => void sendFeedback("rerolled")} disabled={Boolean(blockedReason) || candidates.length === 0 || feedbackPending} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#eee5d9] text-sm font-bold disabled:opacity-40"><RefreshCw size={15}/> สุ่มอีกครั้ง</button>
         </div>
         <div className="rounded-[24px] bg-[#e9efe4] p-5">
           <p className="text-sm font-bold text-[#425a44]">เงื่อนไขความปลอดภัย</p>

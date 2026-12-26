@@ -38,7 +38,9 @@ export default async function SmartRandomPage() {
     .select("household_id").eq("user_id", user.id).limit(1).maybeSingle();
   if (!membership) redirect("/account?message=กรุณาสร้างครัวเรือนก่อนใช้งาน");
 
-  const [householdResult, restrictionsResult, preferencesResult, foodsResult] = await Promise.all([
+  const recentCutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const historyCutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const [householdResult, restrictionsResult, preferencesResult, foodsResult, feedbackResult] = await Promise.all([
     supabase.from("households").select("id,name").eq("id", membership.household_id).maybeSingle(),
     supabase.from("food_restrictions").select("restriction_type,value,severity").eq("household_id", membership.household_id),
     supabase.from("food_preferences").select("food_id,preference").eq("household_id", membership.household_id),
@@ -52,6 +54,9 @@ export default async function SmartRandomPage() {
       .not("ingredients_verified_at", "is", null)
       .order("name")
       .limit(200),
+    supabase.from("food_feedback_events").select("food_id,event_type,created_at")
+      .eq("household_id", membership.household_id).gte("created_at", historyCutoff)
+      .order("created_at", { ascending: false }).limit(200),
   ]);
 
   const household = householdResult.data;
@@ -71,16 +76,31 @@ export default async function SmartRandomPage() {
     preferenceScore.set(preference.food_id, (preferenceScore.get(preference.food_id) ?? 0) + score);
   }
 
+  const feedbackScore = new Map<string, number>();
+  const recentlyEaten = new Set<string>();
+  for (const event of feedbackResult.data ?? []) {
+    const weight = event.event_type === "liked" ? 2
+      : event.event_type === "confirmed" ? 2
+      : event.event_type === "cooked" || event.event_type === "ordered" ? 4
+      : event.event_type === "skipped" ? -1
+      : event.event_type === "rerolled" ? -0.5
+      : event.event_type === "not_now" ? -0.25 : 0;
+    feedbackScore.set(event.food_id, (feedbackScore.get(event.food_id) ?? 0) + weight);
+    if (event.created_at >= recentCutoff && ["confirmed", "cooked", "ordered"].includes(event.event_type)) {
+      recentlyEaten.add(event.food_id);
+    }
+  }
+
   const eligibleFoods = restrictionsResult.error || foodsResult.error ? [] : rawFoods.filter((food) => isVerifiedFoodEligible(food, restrictions)).flatMap((food) => {
     const ingredients = (food.food_ingredients ?? []).map((link) => link.ingredients).filter(Boolean);
-    if (neverFoods.has(food.id)) return [];
+    if (neverFoods.has(food.id) || recentlyEaten.has(food.id)) return [];
     return [{
       id: food.id, name: food.name, nameEn: food.name_en, category: food.category,
       cuisine: food.cuisine, imageUrl: food.image_url,
       estimatedPrice: food.estimated_price === null ? null : Number(food.estimated_price),
       sourceName: food.source_name, sourceUrl: food.source_url, verifiedAt: food.verified_at,
       ingredients: ingredients.map((ingredient) => ingredient!.name),
-      preferenceScore: preferenceScore.get(food.id) ?? 0,
+      preferenceScore: (preferenceScore.get(food.id) ?? 0) + (feedbackScore.get(food.id) ?? 0),
     }];
   });
 
@@ -100,7 +120,7 @@ export default async function SmartRandomPage() {
           </div>
           <Link href="/preferences" className="rounded-full border border-[#eee5d9] bg-white px-4 py-2.5 text-sm font-semibold">จัดการความชอบและข้อจำกัด</Link>
         </header>
-        <SmartRandom foods={eligibleFoods} blockedReason={blockedReason} />
+        <SmartRandom foods={eligibleFoods} blockedReason={blockedReason} recentFoodIds={[...recentlyEaten]} />
         <p className="rounded-xl bg-white p-4 text-xs leading-5 text-[#81776c]">
           ระบบนี้คัดเฉพาะเมนูที่มีแหล่งอ้างอิงและส่วนผสมที่ผ่านการตรวจสอบแล้วเท่านั้น
           อย่างไรก็ตาม ข้อมูลสูตรอาหารไม่สามารถรับประกันการปนเปื้อนข้ามหรือวิธีปรุงจริงของร้านค้าได้
