@@ -1,5 +1,10 @@
 import type { NextConfig } from "next";
 
+const privateNoStore = [
+  { key: "Cache-Control", value: "private, no-store, no-cache, max-age=0, must-revalidate" },
+  { key: "Vary", value: "Cookie, Authorization" },
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
@@ -13,34 +18,17 @@ const nextConfig: NextConfig = {
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
         ],
       },
-      {
-        source: "/api/:path*",
-        headers: [
-          { key: "Cache-Control", value: "private, no-store, no-cache, max-age=0, must-revalidate" },
-          { key: "Vary", value: "Cookie, Authorization" },
-        ],
-      },
-      {
-        source: "/auth/:path*",
-        headers: [
-          { key: "Cache-Control", value: "private, no-store, no-cache, max-age=0, must-revalidate" },
-          { key: "Vary", value: "Cookie, Authorization" },
-        ],
-      },
-      {
-        source: "/:path((account|assistant|inventory|join|login|preferences|smart-random|workspace)(/.*)?)",
-        headers: [
-          { key: "Cache-Control", value: "private, no-store, no-cache, max-age=0, must-revalidate" },
-          { key: "Vary", value: "Cookie, Authorization" },
-        ],
-      },
-      {
-        source: "/",
-        headers: [
-          { key: "Cache-Control", value: "private, no-store, no-cache, max-age=0, must-revalidate" },
-          { key: "Vary", value: "Cookie, Authorization" },
-        ],
-      },
+      { source: "/api/:path*", headers: privateNoStore },
+      { source: "/auth/:path*", headers: privateNoStore },
+      { source: "/", headers: privateNoStore },
+      { source: "/account/:path*", headers: privateNoStore },
+      { source: "/assistant/:path*", headers: privateNoStore },
+      { source: "/inventory/:path*", headers: privateNoStore },
+      { source: "/join/:path*", headers: privateNoStore },
+      { source: "/login/:path*", headers: privateNoStore },
+      { source: "/preferences/:path*", headers: privateNoStore },
+      { source: "/smart-random/:path*", headers: privateNoStore },
+      { source: "/workspace/:path*", headers: privateNoStore },
     ];
   },
 };
