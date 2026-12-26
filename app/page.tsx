@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { ArrowRight, CalendarDays, ChefHat, Compass, Heart, MapPin, ShieldCheck, Wallet } from "lucide-react";
+import { ArrowRight, CalendarDays, ChefHat, Compass, Heart, MapPin, MessageCircle, Package, ShieldCheck, Wallet } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -94,7 +94,7 @@ export default async function HomePage() {
           </article>
           <aside className="space-y-3">
             <Link href="/preferences" className="flex min-h-16 items-center gap-3 rounded-2xl border border-[#eee5d9] bg-white p-4"><Heart className="text-[#e86f51]"/><span><b className="block text-sm">ความชอบและข้อจำกัด</b><small className="text-xs text-[#81776c]">แยกข้อมูลตามสมาชิก</small></span></Link>
-            <Link href="/restaurants" className="flex min-h-16 items-center gap-3 rounded-2xl border border-[#eee5d9] bg-white p-4"><MapPin className="text-[#64866b]"/><span><b className="block text-sm">ค้นหาร้านอาหาร</b><small className="text-xs text-[#81776c]">เปิดผลค้นหาจาก Google Maps</small></span></Link>
+            <Link href="/restaurants" className="flex min-h-16 items-center gap-3 rounded-2xl border border-[#eee5d9] bg-white p-4"><MapPin className="text-[#64866b]"/><span><b className="block text-sm">ค้นหาร้านอาหาร</b><small className="text-xs text-[#81776c]">เปิดผลค้นหาจาก Google Maps</small></span></Link><Link href="/assistant" className="flex min-h-16 items-center gap-3 rounded-2xl border border-[#eee5d9] bg-white p-4"><MessageCircle className="text-[#c17c61]"/><span><b className="block text-sm">Kinrai AI</b><small className="text-xs text-[#81776c]">ผู้ช่วยสนทนาเรื่องอาหาร</small></span></Link><Link href="/inventory" className="flex min-h-16 items-center gap-3 rounded-2xl border border-[#eee5d9] bg-white p-4"><Package className="text-[#64866b]"/><span><b className="block text-sm">วัตถุดิบในบ้าน</b><small className="text-xs text-[#81776c]">จัดการสต็อกครัวเรือน</small></span></Link>
             <Link href="/workspace" className="flex min-h-16 items-center gap-3 rounded-2xl border border-[#eee5d9] bg-white p-4"><CalendarDays className="text-[#c17c61]"/><span><b className="block text-sm">งบและรายการซื้อของ</b><small className="text-xs text-[#81776c]">จัดการใน Workspace</small></span></Link>
           </aside>
         </section>
