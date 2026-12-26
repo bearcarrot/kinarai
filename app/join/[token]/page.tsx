@@ -28,7 +28,7 @@ export default async function JoinHouseholdPage({
   return (
     <main className="grid min-h-screen place-items-center bg-[#fff9f2] px-4 py-10 text-[#27231f]">
       <section className="w-full max-w-md rounded-[28px] border border-[#eee5d9] bg-white p-7 text-center shadow-sm">
-        <p className="text-xs font-bold tracking-[.16em] text-[#c17c61]">KINRAI HOUSEHOLD</p>
+        <p className="text-xs font-bold tracking-[.16em] text-[#c17c61]">KINARAI HOUSEHOLD</p>
         <h1 className="mt-3 text-2xl font-extrabold">เข้าร่วมครัวเรือน</h1>
         <p className="mt-2 text-sm leading-6 text-[#81776c]">ร่วมแชร์ความชอบอาหาร วางแผนมื้ออาหาร และจัดการงบประมาณกับสมาชิกในบ้าน</p>
         {error && <p role="alert" className="mt-4 rounded-xl bg-[#fff0e8] p-3 text-sm text-[#bd5a40]">{messages[error] ?? "ไม่สามารถใช้ลิงก์เชิญนี้ได้"}</p>}
