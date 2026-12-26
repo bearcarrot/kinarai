@@ -29,7 +29,7 @@ export function getRestrictionBlockReason(restrictions: FoodSafetyRestriction[])
 export function isVerifiedFoodEligible(food: FoodSafetyFood, restrictions: FoodSafetyRestriction[]): boolean {
   if (!food.is_active || food.data_status !== "verified" || !food.ingredients_verified ||
       !food.verified_at || !food.ingredients_verified_at || !food.source_url ||
-      !(food.source_url.startsWith("https://") || food.source_url.startsWith("http://"))) return false;
+      !food.source_url.startsWith("https://")) return false;
   if (getRestrictionBlockReason(restrictions)) return false;
   const links = food.food_ingredients ?? [];
   if (!links.length || links.some((link) => !link.ingredients)) return false;
