@@ -34,7 +34,7 @@ export default async function WorkspacePage() {
     supabase.from("food_expenses").select("id,budget_id,amount,description,spent_at").eq("household_id", household.id).order("spent_at", { ascending: false }).limit(500),
     supabase.from("shopping_lists").select("id,title,status").eq("household_id", household.id).order("created_at", { ascending: false }).limit(10),
     supabase.from("shopping_items").select("id,list_id,label,quantity,unit,is_checked").order("created_at").limit(100),
-    supabase.from("foods").select("id,name,name_en,category,estimated_price,is_active,data_status,source_url,verified_at,ingredients_verified,ingredients_verified_at,food_ingredients(ingredients(name,allergen_codes,dietary_tags,allergen_verified,allergen_verified_at,allergen_source_url,dietary_verified,dietary_verified_at,dietary_source_url))").eq("is_active", true).eq("data_status", "verified").eq("ingredients_verified", true).not("source_url", "is", null).order("name").limit(100),
+    supabase.from("foods").select("id,name,name_en,category,estimated_price,is_active,data_status,source_url,verified_at,ingredients_verified,ingredients_verified_at,food_ingredients(source_url,ingredients(name,allergen_codes,dietary_tags,allergen_verified,allergen_verified_at,allergen_source_url,dietary_verified,dietary_verified_at,dietary_source_url))").eq("is_active", true).eq("data_status", "verified").eq("ingredients_verified", true).not("source_url", "is", null).order("name").limit(100),
     supabase.from("food_restrictions").select("restriction_type,value").eq("household_id", household.id),
   ]);
   const plans = plansResult.data ?? [];
@@ -86,7 +86,7 @@ export default async function WorkspacePage() {
       supabase.from("meal_plans").select("id,start_date,end_date").eq("id", planId).eq("household_id", household.id).maybeSingle(),
       supabase.from("food_restrictions").select("restriction_type,value").eq("household_id", household.id),
       supabase.from("foods")
-        .select("id,is_active,data_status,source_url,verified_at,ingredients_verified,ingredients_verified_at,estimated_price,food_ingredients(ingredients(name,allergen_codes,dietary_tags,allergen_verified,allergen_verified_at,allergen_source_url,dietary_verified,dietary_verified_at,dietary_source_url))")
+        .select("id,is_active,data_status,source_url,verified_at,ingredients_verified,ingredients_verified_at,estimated_price,food_ingredients(source_url,ingredients(name,allergen_codes,dietary_tags,allergen_verified,allergen_verified_at,allergen_source_url,dietary_verified,dietary_verified_at,dietary_source_url))")
         .eq("id", foodId).maybeSingle(),
     ]);
     const food = foodResult.data as unknown as (FoodSafetyFood & { estimated_price: number | null }) | null;
@@ -114,7 +114,7 @@ export default async function WorkspacePage() {
     const [restrictionCheck, foodCheck, membersCheck, preferencesCheck] = await Promise.all([
       supabase.from("food_restrictions").select("restriction_type,value").eq("household_id", household.id),
       supabase.from("foods")
-        .select("id,is_active,data_status,source_url,verified_at,ingredients_verified,ingredients_verified_at,food_ingredients(ingredients(name,allergen_codes,dietary_tags,allergen_verified,allergen_verified_at,allergen_source_url,dietary_verified,dietary_verified_at,dietary_source_url))")
+        .select("id,is_active,data_status,source_url,verified_at,ingredients_verified,ingredients_verified_at,food_ingredients(source_url,ingredients(name,allergen_codes,dietary_tags,allergen_verified,allergen_verified_at,allergen_source_url,dietary_verified,dietary_verified_at,dietary_source_url))")
         .in("id", foodIds)
         .eq("is_active", true)
         .eq("data_status", "verified")
@@ -186,7 +186,7 @@ export default async function WorkspacePage() {
       supabase.from("food_restrictions").select("restriction_type,value").eq("household_id", household.id),
       supabase.from("food_preferences").select("food_id,preference").eq("household_id", household.id),
       supabase.from("planned_meals").select("meal_date,meal_type,food_id,status").eq("plan_id", planId).eq("household_id", household.id),
-      supabase.from("foods").select("id,is_active,data_status,source_url,verified_at,ingredients_verified,ingredients_verified_at,estimated_price,food_ingredients(ingredients(name,allergen_codes,dietary_tags,allergen_verified,allergen_verified_at,allergen_source_url,dietary_verified,dietary_verified_at,dietary_source_url))")
+      supabase.from("foods").select("id,is_active,data_status,source_url,verified_at,ingredients_verified,ingredients_verified_at,estimated_price,food_ingredients(source_url,ingredients(name,allergen_codes,dietary_tags,allergen_verified,allergen_verified_at,allergen_source_url,dietary_verified,dietary_verified_at,dietary_source_url))")
         .eq("is_active", true).eq("data_status", "verified").eq("ingredients_verified", true)
         .not("source_url", "is", null).not("verified_at", "is", null).not("ingredients_verified_at", "is", null).limit(200),
     ]);
@@ -248,7 +248,7 @@ export default async function WorkspacePage() {
       redirect("/workspace?error=ไม่พบเมนูในแผนหรืออ่านข้อมูลไม่สำเร็จ");
     }
     const { data: rawFoods, error: foodsError } = await supabase.from("foods")
-      .select("id,is_active,data_status,source_url,verified_at,ingredients_verified,ingredients_verified_at,food_ingredients(ingredient_id,quantity,unit,is_optional,ingredients(name,allergen_codes,dietary_tags,allergen_verified,allergen_verified_at,allergen_source_url,dietary_verified,dietary_verified_at,dietary_source_url))")
+      .select("id,is_active,data_status,source_url,verified_at,ingredients_verified,ingredients_verified_at,food_ingredients(ingredient_id,quantity,unit,is_optional,source_url,ingredients(name,allergen_codes,dietary_tags,allergen_verified,allergen_verified_at,allergen_source_url,dietary_verified,dietary_verified_at,dietary_source_url))")
       .in("id", foodIds).eq("is_active", true).eq("data_status", "verified").eq("ingredients_verified", true);
     const foodRows = (rawFoods ?? []) as unknown as (FoodSafetyFood & { id: string; food_ingredients: { ingredient_id: string; quantity: number | null; unit: string | null; is_optional: boolean; ingredients: { name: string; allergen_codes: string[]; dietary_tags: string[] } | null }[] })[];
     const safeFoods = foodRows.filter((food) => isVerifiedFoodEligible(food, (restrictionsResult.data ?? []) as FoodSafetyRestriction[]));

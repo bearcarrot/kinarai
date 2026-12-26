@@ -3,7 +3,7 @@ export type FoodSafetyIngredient = { name: string; allergen_codes: string[]; die
 export type FoodSafetyFood = {
   id: string; is_active: boolean; data_status: string; source_url: string | null;
   verified_at: string | null; ingredients_verified: boolean; ingredients_verified_at: string | null;
-  food_ingredients: { ingredients: FoodSafetyIngredient | null }[] | null;
+  food_ingredients: { source_url: string | null; ingredients: FoodSafetyIngredient | null }[] | null;
 };
 const allergenAliases: Record<string, string> = {
   peanut:"peanut", peanuts:"peanut", "ถั่วลิสง":"peanut",
@@ -51,7 +51,7 @@ export function isVerifiedFoodEligible(food: FoodSafetyFood, restrictions: FoodS
       !food.source_url.startsWith("https://")) return false;
   if (getRestrictionBlockReason(restrictions)) return false;
   const links = food.food_ingredients ?? [];
-  if (!links.length || links.some((link) => !link.ingredients)) return false;
+  if (!links.length || links.some((link) => !link.ingredients || !link.source_url?.startsWith("https://"))) return false;
   const allergyCodes = new Set(restrictions.filter((r) => r.restriction_type === "allergy")
     .map((r) => canonicalAllergen(r.value)).filter((v): v is string => Boolean(v)));
   const requiredDietaryTags = restrictions.filter((r) => r.restriction_type === "dietary")
