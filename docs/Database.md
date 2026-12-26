@@ -11,6 +11,8 @@ The first migration is intentionally additive and tenant-aware. Every household-
 - `food_restrictions`: allergies and dietary hard exclusions.
 - `decision_sessions`, `decision_options`, `decision_votes`: shared Decision Room.
 - `meal_plans`, `meal_plan_items`: schedule and locked meals.
+- `food_feedback_events`: member-level saved, skipped, re-rolled, confirmed, cooked, ordered, and not-now signals.
+- `household_inventory`: shared stock, quantity, unit, and best-before tracking.
 - `meal_events`: skipped, re-rolled, cooked, ordered, and eaten feedback.
 - `budgets`, `expenses`: estimates and actual spending.
 

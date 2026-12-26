@@ -27,6 +27,6 @@ This milestone is a client-side interaction prototype persisted in the current b
 2. Seeded Thai food catalog with normalized ingredients, allergen links, dish categories, realistic source attribution, and moderation.
 3. Server-side deterministic recommendation engine with hard-exclusion enforcement and explicit matching modes.
 4. Persisted Decision Room with independent votes and mutual confirmation.
-5. Persistent meal plans, locked meals, budget estimates vs actual expenses, and shopping lists.
+5. Persistent meal plans, locked meals, automatic fill of empty meal slots, budget estimates vs actual expenses, shopping lists from verified recipes, and shared inventory.
 6. Provider-backed restaurant search with source and freshness metadata.
 7. AI language assistance / voice only after deterministic workflows are dependable.
