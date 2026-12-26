@@ -15,7 +15,7 @@ function readCredentials(formData: FormData) {
 }
 
 function redirectWithMessage(message: string): never {
-  redirect(\`/login?message=\${encodeURIComponent(message)}\`);
+  redirect(`/login?message=${encodeURIComponent(message)}`);
 }
 
 async function getAuthCallbackUrl() {
@@ -23,7 +23,7 @@ async function getAuthCallbackUrl() {
   const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
   const forwardedProto = requestHeaders.get("x-forwarded-proto");
   const protocol = forwardedProto?.split(",")[0]?.trim() || (host?.includes("localhost") ? "http" : "https");
-  const origin = host ? \`\${protocol}://\${host}\` : process.env.NEXT_PUBLIC_SITE_URL;
+  const origin = host ? `${protocol}://${host}` : process.env.NEXT_PUBLIC_SITE_URL;
   if (!origin) throw new Error("Unable to determine the public app URL for email confirmation.");
   return new URL("/auth/callback?next=%2Faccount", origin).toString();
 }
