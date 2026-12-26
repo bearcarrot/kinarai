@@ -61,7 +61,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_member_count integer;
 begin
@@ -79,7 +79,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 
 create trigger household_members_guard_before_insert
 before insert on public.household_members
