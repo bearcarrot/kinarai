@@ -19,9 +19,9 @@ This ledger is intentionally conservative. A food is eligible for Smart Random o
 | ลูกชิ้นทอด | [TRR Food Product](https://www.trrfoodproduct.co.th/th/menu/recipe/127) | All three ingredients matched; the dipping sauce ingredient identifies the brand named by the source. |
 | ยำปลากระป๋อง | [TrueID Food](https://food.trueid.net/detail/VPA13xKOGWOP) | All ten ingredients matched the direct recipe page; the previous broad roundup URL was replaced with this specific recipe URL.
 
-Prices for all eighteen records remain unknown and are stored as null. Smart Random requires the user to explicitly include foods without price references; the UI warns that the budget cannot be guaranteed for those foods.
+Prices for all twenty-one records remain unknown and are stored as null. Smart Random requires the user to explicitly include foods without price references; the UI warns that the budget cannot be guaranteed for those foods.
 
-**Important safety distinction:** recipe and ingredient-list verification is not the same as allergen or dietary verification. Ingredient-level allergen/dietary verification flags currently default to false. Until every ingredient has label-backed allergen metadata (and verified dietary tags where relevant), households with allergies or dietary restrictions will receive no eligible recommendations. These eighteen recipes are source-verified, not allergy-certified.
+**Important safety distinction:** recipe and ingredient-list verification is not the same as allergen or dietary verification. Ingredient-level allergen/dietary verification flags currently default to false. Until every ingredient has label-backed allergen metadata (and verified dietary tags where relevant), households with allergies or dietary restrictions will receive no eligible recommendations. These twenty-one recipes are source-verified, not allergy-certified.
 
 ## Not verified
 
