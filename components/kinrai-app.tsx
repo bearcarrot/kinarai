@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowRight, Bell, CalendarDays, Check, ChefHat, ChevronDown,
@@ -28,6 +29,7 @@ const nav: { id: Tab; label: string; icon: typeof Home }[] = [
 ];
 
 export function KinraiApp() {
+  const router = useRouter();
   const [tab,setTab] = useState<Tab>("home");
   const [meal,setMeal] = useState<Meal>(meals[0]);
   const [history,setHistory] = useState<string[]>([]);
@@ -52,13 +54,7 @@ export function KinraiApp() {
   useEffect(() => { try { localStorage.setItem("kinrai-demo-v1",JSON.stringify({history,saved,prefs,restrictions,planned})); } catch {} },[history,saved,prefs,restrictions,planned]);
 
   const candidates = useMemo(()=>meals.filter(m=>m.price<=budget && !m.tags.some(t=>restrictions.includes(t))),[budget,restrictions]);
-  const roll = () => {
-    const fresh=candidates.filter(m=>!history.slice(0,4).includes(m.id));
-    const pool=fresh.length?fresh:candidates;
-    if(!pool.length)return;
-    const next=pool[Math.floor(Math.random()*pool.length)];
-    setMeal(next);setHistory(h=>[next.id,...h.filter(x=>x!==next.id)].slice(0,12));setTab("random");
-  };
+  const roll = () => router.push("/smart-random");
   const toggleSaved = (id:string) => setSaved(s=>s.includes(id)?s.filter(x=>x!==id):[id,...s]);
   const setPreference = (id:string,value:string) => setPrefs(p=>({...p,[member+":"+id]:value}));
   const addPlan = (id:string) => setPlanned(p=>p.includes(id)?p:[...p,id]);
@@ -77,7 +73,7 @@ export function KinraiApp() {
     <div className="mx-auto grid max-w-7xl md:grid-cols-[220px_1fr]">
       <aside className={`fixed inset-x-0 top-[68px] z-30 border-b border-[#eee5d9] bg-[#fff9f2] p-3 md:sticky md:top-[68px] md:block md:h-[calc(100vh-68px)] md:border-0 md:border-r md:p-4 ${mobileMenu?"block":"hidden"}`}>
         <p className="mb-3 hidden px-3 pt-3 text-[10px] font-bold tracking-[.18em] text-[#a1968b] md:block">YOUR TABLE</p>
-        <nav className="grid grid-cols-2 gap-2 md:grid-cols-1">{nav.map(n=><button key={n.id} onClick={()=>{setTab(n.id);setMobileMenu(false)}} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition ${tab===n.id?"bg-[#fbe3d6] text-[#bd5a40]":"text-[#74695f] hover:bg-white"}`}><n.icon size={17}/>{n.label}</button>)}</nav>
+        <nav className="grid grid-cols-2 gap-2 md:grid-cols-1">{nav.map(n=><button key={n.id} onClick={()=>{setMobileMenu(false);if(n.id==="random"){router.push("/smart-random");return;}setTab(n.id)}} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition ${tab===n.id?"bg-[#fbe3d6] text-[#bd5a40]":"text-[#74695f] hover:bg-white"}`}><n.icon size={17}/>{n.label}</button>)}</nav>
         <div className="mt-8 hidden rounded-2xl bg-[#e9efe4] p-4 md:block"><Leaf size={19} className="text-[#64866b]"/><p className="mt-2 text-sm font-bold text-[#425a44]">กินดีด้วยกัน</p><p className="mt-1 text-xs leading-5 text-[#71866e]">ความชอบของแต่ละคนสำคัญเท่ากัน</p></div>
       </aside>
       <section className="min-w-0 px-4 pb-28 pt-7 sm:px-6 lg:px-9 lg:pt-9">
@@ -88,7 +84,7 @@ export function KinraiApp() {
             <div className="relative min-h-[390px] overflow-hidden rounded-[28px] bg-[#302820] text-white shadow-lg"><img src={photo("photo-1546069901-ba9599a7e63c")} alt="อาหารหลากหลาย" className="absolute inset-0 h-full w-full object-cover opacity-55"/><div className="absolute inset-0 bg-gradient-to-r from-[#201b17]/90 via-[#201b17]/55 to-transparent"/><div className="relative flex min-h-[390px] max-w-xl flex-col justify-between p-7 sm:p-9"><div><span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-bold"><Sparkles size={14}/> SMART FOOD DECISION</span><h2 className="mt-7 text-3xl font-extrabold leading-tight sm:text-4xl">วันนี้ให้ใคร<br/>ช่วยเลือกมื้อดี?</h2><p className="mt-3 max-w-sm text-sm leading-6 text-white/80">สุ่มจากเมนูที่ตรงกับความชอบ งบ และข้อจำกัดของทั้งคู่</p></div><button onClick={roll} className="inline-flex h-12 w-fit items-center gap-2 rounded-full bg-[#e86f51] px-6 text-sm font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#d85e43]"><Sparkles size={17}/> เริ่มสุ่มอาหาร <ArrowRight size={16}/></button></div></div>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1"><div className="rounded-[26px] border border-[#eee5d9] bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><div className="flex items-center gap-2 text-sm font-bold"><Heart size={17} className="text-[#e86f51]"/> ความชอบของเรา</div><span className="rounded-full bg-[#eef3e9] px-3 py-1 text-xs font-bold text-[#64866b]">2 คน</span></div><div className="mt-4 flex items-center gap-3"><span className="grid size-10 place-items-center rounded-full bg-[#f7d8c8] font-bold text-[#8d4b36]">P</span><div className="flex-1"><p className="text-sm font-bold">คุณ</p><p className="text-xs text-[#958a7f]">ตั้งค่าความชอบส่วนตัว</p></div><Check size={17} className="text-[#64866b]"/></div><div className="my-3 border-t border-dashed border-[#eee5d9]"/><div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-full bg-[#e4eadb] font-bold text-[#64866b]">A</span><div className="flex-1"><p className="text-sm font-bold">คนที่บ้าน</p><p className="text-xs text-[#958a7f]">เพิ่มสมาชิกเพื่อแชร์ความชอบ</p></div><Plus size={17} className="text-[#64866b]"/></div><button onClick={()=>setTab("preferences")} className="mt-4 w-full rounded-xl bg-[#fff5ed] py-3 text-sm font-bold text-[#c55b42]">จัดการความชอบของเรา</button></div><div className="rounded-[26px] bg-[#e9efe4] p-5"><div className="flex items-center gap-2 text-sm font-bold text-[#526b53]"><Wallet size={17}/> งบต่อมื้อ</div><div className="mt-3 flex items-end justify-between"><span className="text-3xl font-extrabold text-[#354d38]">฿{budget}</span><span className="text-xs font-bold text-[#64866b]">สำหรับ 2 คน</span></div><input aria-label="งบต่อมื้อ" type="range" min="40" max="500" step="10" value={budget} onChange={e=>setBudget(Number(e.target.value))} className="mt-4 w-full accent-[#64866b]"/><p className="mt-2 text-xs text-[#71866e]">ปรับงบได้ก่อนสุ่มทุกครั้ง</p></div></div>
           </div>
-          <div><div className="mb-4 flex items-end justify-between"><div><p className="text-[10px] font-bold tracking-[.16em] text-[#c17c61]">QUICK INSPIRATION</p><h2 className="mt-1 text-xl font-extrabold">อยากกินแนวไหนดี?</h2></div><button onClick={()=>setTab("random")} className="text-sm font-bold text-[#c55b42]">สุ่มเลย <ArrowRight className="ml-1 inline" size={15}/></button></div><div className="grid gap-4 sm:grid-cols-3">{meals.slice(0,3).map(m=><button key={m.id} onClick={()=>{setMeal(m);setTab("random")}} className="group overflow-hidden rounded-[22px] border border-[#eee5d9] bg-white text-left transition hover:-translate-y-1 hover:shadow-lg"><MealPhoto item={m}/><div className="p-4"><h3 className="font-extrabold">{m.name}</h3><p className="mt-1 text-xs text-[#958a7f]">{m.minutes} นาที · เริ่ม ฿{m.price}</p></div></button>)}</div></div>
+          <div><div className="mb-4 flex items-end justify-between"><div><p className="text-[10px] font-bold tracking-[.16em] text-[#c17c61]">QUICK INSPIRATION</p><h2 className="mt-1 text-xl font-extrabold">อยากกินแนวไหนดี?</h2></div><button onClick={()=>router.push("/smart-random")} className="text-sm font-bold text-[#c55b42]">สุ่มเลย <ArrowRight className="ml-1 inline" size={15}/></button></div><div className="grid gap-4 sm:grid-cols-3">{meals.slice(0,3).map(m=><button key={m.id} onClick={()=>router.push("/smart-random")} className="group overflow-hidden rounded-[22px] border border-[#eee5d9] bg-white text-left transition hover:-translate-y-1 hover:shadow-lg"><MealPhoto item={m}/><div className="p-4"><h3 className="font-extrabold">{m.name}</h3><p className="mt-1 text-xs text-[#958a7f]">{m.minutes} นาที · เริ่ม ฿{m.price}</p></div></button>)}</div></div>
           <div className="grid gap-4 sm:grid-cols-3"><button onClick={()=>setTab("planner")} className="flex items-center gap-3 rounded-2xl border border-[#eee5d9] bg-white p-4 text-left"><CalendarDays className="text-[#e86f51]"/><span><b className="block text-sm">แพลนมื้ออาหาร</b><small className="text-xs text-[#958a7f]">วางแผน 7–30 วัน</small></span></button><button onClick={()=>setTab("decision")} className="flex items-center gap-3 rounded-2xl border border-[#eee5d9] bg-white p-4 text-left"><Heart className="text-[#e86f51]"/><span><b className="block text-sm">Decision Room</b><small className="text-xs text-[#958a7f]">เลือกเมนูด้วยกัน</small></span></button><button onClick={()=>setTab("restaurants")} className="flex items-center gap-3 rounded-2xl border border-[#eee5d9] bg-white p-4 text-left"><MapPin className="text-[#64866b]"/><span><b className="block text-sm">หาร้านใกล้เรา</b><small className="text-xs text-[#958a7f]">ค้นหาจากเมนูและงบ</small></span></button></div>
         </div>}
 
