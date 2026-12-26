@@ -31,7 +31,7 @@ export default async function WorkspacePage() {
     supabase.from("decision_room_options").select("room_id,food_id"),
     supabase.from("decision_votes").select("room_id,food_id,user_id,vote"),
     supabase.from("household_budgets").select("id,period_type,amount,starts_on,ends_on").eq("household_id", household.id).order("starts_on", { ascending: false }).limit(10),
-    supabase.from("food_expenses").select("id,amount,description,spent_at").eq("household_id", household.id).order("spent_at", { ascending: false }).limit(20),
+    supabase.from("food_expenses").select("id,budget_id,amount,description,spent_at").eq("household_id", household.id).order("spent_at", { ascending: false }).limit(500),
     supabase.from("shopping_lists").select("id,title,status").eq("household_id", household.id).order("created_at", { ascending: false }).limit(10),
     supabase.from("shopping_items").select("id,list_id,label,quantity,unit,is_checked").order("created_at").limit(100),
     supabase.from("foods").select("id,name,name_en,category,estimated_price,is_active,data_status,source_url,verified_at,ingredients_verified,ingredients_verified_at,food_ingredients(ingredients(name,allergen_codes,dietary_tags))").eq("is_active", true).eq("data_status", "verified").eq("ingredients_verified", true).not("source_url", "is", null).order("name").limit(100),
@@ -363,9 +363,16 @@ export default async function WorkspacePage() {
     const { supabase, user, household } = await getHouseholdContext();
     const amount = Number(formData.get("amount"));
     const description = String(formData.get("description") ?? "").trim().slice(0, 200);
-    if (!Number.isFinite(amount) || amount < 0) redirect("/workspace?error=จำนวนเงินไม่ถูกต้อง");
+    const budgetId = String(formData.get("budget_id") ?? "");
+    if (!Number.isFinite(amount) || amount < 0 || (budgetId && !/^[0-9a-f-]{36}$/i.test(budgetId))) redirect("/workspace?error=จำนวนเงินไม่ถูกต้อง");
+    let safeBudgetId: string | null = null;
+    if (budgetId) {
+      const { data: budget, error: budgetError } = await supabase.from("household_budgets").select("id").eq("id", budgetId).eq("household_id", household.id).maybeSingle();
+      if (budgetError || !budget) redirect("/workspace?error=ไม่พบงบประมาณของครัวเรือนนี้");
+      safeBudgetId = budget.id;
+    }
     const { error } = await supabase.from("food_expenses").insert({
-      household_id: household.id, recorded_by: user.id, amount, description: description || null,
+      household_id: household.id, budget_id: safeBudgetId, recorded_by: user.id, amount, description: description || null,
     });
     if (error) redirect("/workspace?error=บันทึกค่าใช้จ่ายไม่สำเร็จ");
     revalidatePath("/workspace");
@@ -411,13 +418,13 @@ export default async function WorkspacePage() {
       <div className="mx-auto max-w-6xl space-y-8">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div><Link href="/" className="text-sm text-[#b65b3f]">← Kinrai</Link><h1 className="mt-2 text-3xl font-bold">Household Workspace</h1><p className="text-sm text-[#756c64]">{household.name} · ข้อมูลซิงก์ผ่าน Supabase</p></div>
-          <div className="flex flex-wrap gap-2"><Link href="/preferences" className="rounded-full border border-[#eaded2] bg-white px-4 py-2 text-sm">ความชอบและข้อจำกัด</Link><Link href="/account" className="rounded-full border border-[#eaded2] bg-white px-4 py-2 text-sm">บัญชีและครัวเรือน</Link></div>
+          <div className="flex flex-wrap gap-2"><Link href="/preferences" className="rounded-full border border-[#eaded2] bg-white px-4 py-2 text-sm">ความชอบและข้อจำกัด</Link><Link href="/inventory" className="rounded-full border border-[#eaded2] bg-white px-4 py-2 text-sm">วัตถุดิบในบ้าน</Link><Link href="/account" className="rounded-full border border-[#eaded2] bg-white px-4 py-2 text-sm">บัญชีและครัวเรือน</Link></div>
         </header>
 
         <section className="grid gap-3 sm:grid-cols-3">
           <article className="rounded-2xl bg-white p-5 shadow-sm"><p className="text-sm text-[#756c64]">แผนอาหาร</p><p className="mt-2 text-3xl font-bold">{plans.length}</p><p className="text-xs text-[#756c64]">แผนที่บันทึกไว้</p></article>
           <article className="rounded-2xl bg-white p-5 shadow-sm"><p className="text-sm text-[#756c64]">ห้องตัดสินใจ</p><p className="mt-2 text-3xl font-bold">{rooms.length}</p><p className="text-xs text-[#756c64]">ห้องล่าสุด</p></article>
-          <article className="rounded-2xl bg-white p-5 shadow-sm"><p className="text-sm text-[#756c64]">ค่าใช้จ่ายที่บันทึก</p><p className="mt-2 text-3xl font-bold">{money.format(totalSpent)}</p><p className="text-xs text-[#756c64]">20 รายการล่าสุด</p></article>
+          <article className="rounded-2xl bg-white p-5 shadow-sm"><p className="text-sm text-[#756c64]">ค่าใช้จ่ายที่บันทึก</p><p className="mt-2 text-3xl font-bold">{money.format(totalSpent)}</p><p className="text-xs text-[#756c64]">500 รายการล่าสุด</p></article>
         </section>
 
         <section className="grid gap-6 lg:grid-cols-2">
@@ -449,8 +456,8 @@ export default async function WorkspacePage() {
               <input name="starts_on" type="date" required className="min-h-11 rounded-xl border border-[#eaded2] px-3 text-base"/><input name="ends_on" type="date" required className="min-h-11 rounded-xl border border-[#eaded2] px-3 text-base"/>
               <button className="min-h-11 rounded-xl bg-[#e86f51] px-4 font-semibold text-white sm:col-span-2">บันทึกงบประมาณ</button>
             </form>
-            <form action={addExpense} className="grid gap-2 sm:grid-cols-[1fr_2fr_auto]"><input name="amount" type="number" min="0" step="0.01" required placeholder="ค่าใช้จ่าย (บาท)" className="min-h-11 min-w-0 rounded-xl border border-[#eaded2] px-3 text-base"/><input name="description" maxLength={200} placeholder="รายละเอียด เช่น ข้าวเย็น" className="min-h-11 min-w-0 rounded-xl border border-[#eaded2] px-3 text-base"/><button className="min-h-11 rounded-xl bg-[#64866b] px-4 font-semibold text-white">เพิ่ม</button></form>
-            <div className="space-y-2">{budgets.map((budget) => <div key={budget.id} className="flex justify-between rounded-lg bg-[#fff9f2] p-3 text-sm"><span>{budget.period_type} · {budget.starts_on} – {budget.ends_on}</span><strong>{money.format(Number(budget.amount))}</strong></div>)}{expenses.slice(0,5).map((expense) => <div key={expense.id} className="flex justify-between gap-2 border-b border-[#f0e7df] py-2 text-sm"><span>{expense.description || "ค่าอาหาร"} · {new Date(expense.spent_at).toLocaleDateString("th-TH")}</span><strong>{money.format(Number(expense.amount))}</strong></div>)}</div>
+            <form action={addExpense} className="grid gap-2 sm:grid-cols-2"><input name="amount" type="number" min="0" step="0.01" required placeholder="ค่าใช้จ่าย (บาท)" className="min-h-11 min-w-0 rounded-xl border border-[#eaded2] px-3 text-base"/><input name="description" maxLength={200} placeholder="รายละเอียด เช่น ข้าวเย็น" className="min-h-11 min-w-0 rounded-xl border border-[#eaded2] px-3 text-base"/><select name="budget_id" defaultValue="" className="min-h-11 rounded-xl border border-[#eaded2] bg-white px-3 text-base"><option value="">ไม่ผูกกับงบประมาณ</option>{budgets.map((budget) => <option key={budget.id} value={budget.id}>{budget.period_type} · {budget.starts_on} – {budget.ends_on}</option>)}</select><button className="min-h-11 rounded-xl bg-[#64866b] px-4 font-semibold text-white">เพิ่มค่าใช้จ่าย</button></form>
+            <div className="space-y-2">{budgets.map((budget) => { const spent = expenses.filter((expense) => expense.budget_id === budget.id).reduce((sum, expense) => sum + Number(expense.amount), 0); const amount = Number(budget.amount); const percent = Math.min(100, amount > 0 ? spent / amount * 100 : 0); return <div key={budget.id} className="rounded-lg bg-[#fff9f2] p-3 text-sm"><div className="flex justify-between gap-2"><span>{budget.period_type} · {budget.starts_on} – {budget.ends_on}</span><strong>{money.format(amount)}</strong></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-[#eaded2]"><div className="h-full rounded-full bg-[#64866b]" style={{ width: percent + "%" }}/></div><p className="mt-1 text-xs text-[#756c64]">บันทึกแล้ว {money.format(spent)} · เหลือ {money.format(amount-spent)} · คำนวณจากรายการที่ผูกกับงบ</p></div>; })}{expenses.slice(0,5).map((expense) => <div key={expense.id} className="flex justify-between gap-2 border-b border-[#f0e7df] py-2 text-sm"><span>{expense.description || "ค่าอาหาร"} · {new Date(expense.spent_at).toLocaleDateString("th-TH")}</span><strong>{money.format(Number(expense.amount))}</strong></div>)}</div>
           </article>
 
           <article className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
