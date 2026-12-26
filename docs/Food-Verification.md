@@ -11,6 +11,7 @@ This ledger is intentionally conservative. A food is eligible for Smart Random o
 | ผัดวุ้นเส้นหมูสับ | [TrueID Food](https://food.trueid.net/detail/Xo7zJ82k4mVl) | Ingredient names matched the recipe list and preparation steps, including cooking oil used in the method. |
 | ยำหนังหมู | [เด็กสมบูรณ์](https://www.deksomboon.com/recipe-detail/detail-337.html) | Ingredient set matched. Source marks basil and mint as serving garnish; those links are optional. |
 | สุกี้น้ำ | [เรือไทย](https://rruethai.com/food-menu/suki-water) | Ingredient set matched the published soup recipe. |
+| หมูกรอบ | [Kapook](https://cooking.kapook.com/view243869.html) | All four ingredients (pork belly, salt, vinegar, and frying oil) matched the recipe.
 
 Prices for these records remain unknown and are stored as null. Smart Random requires the user to explicitly include foods without price references; the UI warns that the budget cannot be guaranteed for those foods.
 
