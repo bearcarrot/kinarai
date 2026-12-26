@@ -12,8 +12,11 @@ async function context() {
  const {data:household}=await supabase.from("households").select("id,name").eq("id",membership.household_id).maybeSingle();
  if(!household) redirect("/account"); return {supabase,user,household};
 }
-export default async function InventoryPage(){
+export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }){
  const {supabase,household}=await context();
+ const params=await searchParams;
+ const savedMessages:Record<string,string>={added:"เพิ่มวัตถุดิบแล้ว",updated:"อัปเดตจำนวนคงเหลือแล้ว",removed:"ลบวัตถุดิบแล้ว"};
+ const savedMessage=params.saved?savedMessages[params.saved]:null;
  const [itemsResult,ingredientsResult]=await Promise.all([
   supabase.from("household_inventory").select("id,label,quantity,unit,best_before").eq("household_id",household.id).order("best_before",{ascending:true,nullsFirst:false}).limit(200),
   supabase.from("ingredients").select("id,name").eq("is_active",true).order("name").limit(300)
@@ -45,6 +48,7 @@ export default async function InventoryPage(){
  const today=new Date().toISOString().slice(0,10);
  return <main className="min-h-screen bg-[#fff9f2] px-4 py-8 text-[#27231f] sm:px-6"><div className="mx-auto max-w-4xl space-y-6">
   <header><Link href="/workspace" className="inline-flex items-center gap-2 text-sm font-semibold text-[#b65b3f]"><ArrowLeft size={16}/> กลับ Workspace</Link><p className="mt-5 text-xs font-bold tracking-[.16em] text-[#c17c61]">HOUSEHOLD INVENTORY</p><h1 className="mt-2 text-3xl font-extrabold">วัตถุดิบในบ้าน</h1><p className="mt-1 text-sm text-[#81776c]">{household.name} · แชร์สต็อกระหว่างสมาชิกทั้งสองคน</p></header>
+  {params.error&&<p role="alert" className="rounded-xl bg-[#fff0e8] p-3 text-sm text-[#a34f38]">{params.error}</p>}{savedMessage&&<p role="status" className="rounded-xl bg-[#e9efe4] p-3 text-sm text-[#526b53]">{savedMessage}</p>}
   <section className="rounded-2xl border border-[#eee5d9] bg-white p-5"><h2 className="flex items-center gap-2 text-lg font-extrabold"><Plus size={18}/> เพิ่มวัตถุดิบ</h2><form action={addItem} className="mt-4 grid gap-3 sm:grid-cols-2">
    <label className="text-sm font-semibold">เลือกวัตถุดิบ<select name="ingredient_id" defaultValue="" className="mt-1 min-h-11 w-full rounded-xl border border-[#eaded2] bg-white px-3 text-base"><option value="">ไม่เลือก / กรอกเอง</option>{ingredients.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label>
    <label className="text-sm font-semibold">ชื่อ (กรณีกรอกเอง)<input name="label" maxLength={120} className="mt-1 min-h-11 w-full rounded-xl border border-[#eaded2] px-3 text-base" placeholder="เช่น ผักสด"/></label>
