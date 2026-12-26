@@ -185,17 +185,19 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
     "use server";
     const { supabase, user, household } = await getHouseholdContext();
     const planId = String(formData.get("plan_id") ?? "");
-    if (!/^[0-9a-f-]{36}$/i.test(planId)) redirect("/workspace?error=ไม่พบแผนอาหาร");
-    const [planResult, restrictionsResult, preferencesResult, existingResult, foodsResult] = await Promise.all([
+    const mode = String(formData.get("mode") ?? "weighted_score");
+    if (!/^[0-9a-f-]{36}$/i.test(planId) || !["both_must_like", "flexible", "weighted_score"].includes(mode)) redirect("/workspace?error=ข้อมูลแผนอาหารไม่ถูกต้อง");
+    const [planResult, restrictionsResult, preferencesResult, existingResult, foodsResult, membersResult] = await Promise.all([
       supabase.from("meal_plans").select("id,start_date,end_date").eq("id", planId).eq("household_id", household.id).maybeSingle(),
       supabase.from("food_restrictions").select("restriction_type,value").eq("household_id", household.id),
-      supabase.from("food_preferences").select("food_id,preference").eq("household_id", household.id),
-      supabase.from("planned_meals").select("meal_date,meal_type,food_id,status").eq("plan_id", planId).eq("household_id", household.id),
+      supabase.from("food_preferences").select("food_id,preference,user_id").eq("household_id", household.id),
+      supabase.from("planned_meals").select("meal_date,meal_type,food_id,status,estimated_cost").eq("plan_id", planId).eq("household_id", household.id),
       supabase.from("foods").select("id,is_active,data_status,source_url,verified_at,ingredients_verified,ingredients_verified_at,estimated_price,food_ingredients(source_url,ingredients(name,allergen_codes,dietary_tags,allergen_verified,allergen_verified_at,allergen_source_url,dietary_verified,dietary_verified_at,dietary_source_url))")
         .eq("is_active", true).eq("data_status", "verified").eq("ingredients_verified", true)
         .not("source_url", "is", null).not("verified_at", "is", null).not("ingredients_verified_at", "is", null).limit(200),
+      supabase.from("household_members").select("user_id").eq("household_id", household.id),
     ]);
-    if (planResult.error || restrictionsResult.error || preferencesResult.error || existingResult.error || foodsResult.error || !planResult.data) {
+    if (planResult.error || restrictionsResult.error || preferencesResult.error || existingResult.error || foodsResult.error || membersResult.error || !planResult.data) {
       redirect("/workspace?error=อ่านข้อมูลเพื่อสร้างแผนอาหารไม่สำเร็จ");
     }
     const start = new Date(planResult.data.start_date + "T00:00:00.000Z");
@@ -205,9 +207,17 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
     const restrictions = (restrictionsResult.data ?? []) as FoodSafetyRestriction[];
     const rawFoods = (foodsResult.data ?? []) as unknown as WorkspaceFood[];
     const preferences = preferencesResult.data ?? [];
+    const memberIds = (membersResult.data ?? []).map((member) => member.user_id);
     const neverIds = new Set(preferences.filter((row) => row.preference === "never").map((row) => row.food_id));
-    const candidates = rawFoods.filter((food) => !neverIds.has(food.id) && isVerifiedFoodEligible(food, restrictions));
-    if (!candidates.length) redirect("/workspace?error=ยังไม่มีเมนูที่ผ่านการตรวจสอบและมีราคาอ้างอิงสำหรับสร้างแผน");
+    let candidates = rawFoods.filter((food) => !neverIds.has(food.id) && isVerifiedFoodEligible(food, restrictions));
+    if (mode === "both_must_like") {
+      candidates = candidates.filter((food) => memberIds.length === 2 && memberIds.every((memberId) =>
+        preferences.some((row) => row.food_id === food.id && row.user_id === memberId && ["love", "like"].includes(row.preference)),
+      ));
+    } else if (mode === "flexible") {
+      candidates = candidates.filter((food) => !preferences.some((row) => row.food_id === food.id && ["dislike", "never"].includes(row.preference)));
+    }
+    if (!candidates.length) redirect("/workspace?error=ไม่มีเมนูที่ผ่านความปลอดภัยและตรงกับโหมดความชอบสำหรับสร้างแผน");
     const score = (foodId: string) => preferences.filter((row) => row.food_id === foodId)
       .reduce((sum, row) => sum + (row.preference === "love" ? 4 : row.preference === "like" ? 2 : row.preference === "dislike" ? -2 : 0), 0);
     const occupied = new Set((existingResult.data ?? []).map((meal) => meal.meal_date + ":" + meal.meal_type));
@@ -221,7 +231,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
         const fresh = candidates.filter((food) => !usedFoods.has(food.id));
         const pool = fresh.length ? fresh : candidates;
         const bestScore = Math.max(...pool.map((food) => score(food.id)));
-        const best = pool.filter((food) => score(food.id) === bestScore);
+        const best = mode === "weighted_score" ? pool.filter((food) => score(food.id) === bestScore) : pool;
         const chosen = best[Math.floor(Math.random() * best.length)];
         inserts.push({
           household_id: household.id, plan_id: planId, food_id: chosen.id, meal_date: date,
@@ -448,7 +458,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
               <div className="grid grid-cols-2 gap-2"><input type="date" name="start_date" required className="min-h-11 min-w-0 rounded-xl border border-[#eaded2] px-2 text-base"/><input type="date" name="end_date" required className="min-h-11 min-w-0 rounded-xl border border-[#eaded2] px-2 text-base"/></div>
               <button className="min-h-11 rounded-xl bg-[#e86f51] px-4 font-semibold text-white sm:col-span-2">สร้างแผนอาหาร</button>
             </form>
-            <div className="space-y-2">{plans.map((plan) => <div key={plan.id} className="rounded-xl bg-[#fff9f2] p-3"><div className="font-semibold">{plan.title}</div><div className="text-xs text-[#756c64]">{plan.start_date} – {plan.end_date} · {plan.status}</div><div className="mt-2 flex flex-wrap gap-2"><form action={generatePlan}><input type="hidden" name="plan_id" value={plan.id}/><button className="min-h-9 rounded-full bg-[#e9efe4] px-3 text-xs font-bold text-[#526b53]">เติมมื้ออัตโนมัติ (คงมื้อเดิม)</button></form><form action={createShoppingListFromPlan}><input type="hidden" name="plan_id" value={plan.id}/><button className="min-h-9 rounded-full border border-[#eaded2] bg-white px-3 text-xs font-bold">สร้าง Shopping List จากแผน</button></form></div><form action={addMealToPlan} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_1.2fr_auto]"><input type="hidden" name="plan_id" value={plan.id}/><input type="date" name="meal_date" required min={plan.start_date} max={plan.end_date} className="min-h-10 min-w-0 rounded-lg border border-[#eaded2] bg-white px-2 text-base"/><select name="meal_type" className="min-h-10 rounded-lg border border-[#eaded2] bg-white px-2 text-base"><option value="breakfast">เช้า</option><option value="lunch">กลางวัน</option><option value="dinner">เย็น</option><option value="snack">ของว่าง</option></select><select name="food_id" required disabled={foods.length===0} className="min-h-10 min-w-0 rounded-lg border border-[#eaded2] bg-white px-2 text-base">{foods.map((food) => <option key={food.id} value={food.id}>{food.name}</option>)}</select><button disabled={foods.length===0} className="min-h-10 rounded-lg bg-[#64866b] px-3 text-sm font-semibold text-white disabled:opacity-40">เพิ่มมื้อ</button></form>{foods.length===0 && <p className="mt-2 text-xs text-[#956f58]">ยังไม่มีเมนูที่ผ่านการตรวจสอบและตรงกับข้อจำกัดอาหาร</p>}</div>)}{meals.map((meal) => <div key={meal.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0e7df] py-2 text-sm"><span>{meal.meal_date} · {meal.meal_type} · {foodName(meal.food_id)} · {meal.status}</span><div className="flex items-center gap-2"><span>{meal.estimated_cost ? money.format(Number(meal.estimated_cost)) : "—"}</span><form action={setMealStatus} className="flex gap-1"><input type="hidden" name="meal_id" value={meal.id}/><button name="status" value={meal.status === "locked" ? "proposed" : "locked"} className="rounded-full border border-[#eaded2] bg-white px-2 py-1 text-xs">{meal.status === "locked" ? "ปลดล็อก" : "ล็อกมื้อ"}</button><button name="status" value="cooked" className="rounded-full bg-[#e9efe4] px-2 py-1 text-xs text-[#526b53]">กินแล้ว</button></form></div></div>)}{plans.length===0 && meals.length===0 && <p className="text-sm text-[#756c64]">ยังไม่มีแผนอาหาร</p>}</div>
+            <div className="space-y-2">{plans.map((plan) => <div key={plan.id} className="rounded-xl bg-[#fff9f2] p-3"><div className="font-semibold">{plan.title}</div><div className="text-xs text-[#756c64]">{plan.start_date} – {plan.end_date} · {plan.status}</div><div className="mt-2 flex flex-wrap gap-2"><form action={generatePlan} className="flex flex-wrap gap-2"><input type="hidden" name="plan_id" value={plan.id}/><select name="mode" defaultValue="weighted_score" className="min-h-9 rounded-full border border-[#eaded2] bg-white px-3 text-xs"><option value="both_must_like">ทั้งคู่ต้องชอบ</option><option value="flexible">ยืดหยุ่น</option><option value="weighted_score">ถ่วงน้ำหนัก</option></select><button className="min-h-9 rounded-full bg-[#e9efe4] px-3 text-xs font-bold text-[#526b53]">เติมมื้อว่างอัตโนมัติ</button></form><form action={createShoppingListFromPlan}><input type="hidden" name="plan_id" value={plan.id}/><button className="min-h-9 rounded-full border border-[#eaded2] bg-white px-3 text-xs font-bold">สร้าง Shopping List จากแผน</button></form></div><form action={addMealToPlan} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_1.2fr_auto]"><input type="hidden" name="plan_id" value={plan.id}/><input type="date" name="meal_date" required min={plan.start_date} max={plan.end_date} className="min-h-10 min-w-0 rounded-lg border border-[#eaded2] bg-white px-2 text-base"/><select name="meal_type" className="min-h-10 rounded-lg border border-[#eaded2] bg-white px-2 text-base"><option value="breakfast">เช้า</option><option value="lunch">กลางวัน</option><option value="dinner">เย็น</option><option value="snack">ของว่าง</option></select><select name="food_id" required disabled={foods.length===0} className="min-h-10 min-w-0 rounded-lg border border-[#eaded2] bg-white px-2 text-base">{foods.map((food) => <option key={food.id} value={food.id}>{food.name}</option>)}</select><button disabled={foods.length===0} className="min-h-10 rounded-lg bg-[#64866b] px-3 text-sm font-semibold text-white disabled:opacity-40">เพิ่มมื้อ</button></form>{foods.length===0 && <p className="mt-2 text-xs text-[#956f58]">ยังไม่มีเมนูที่ผ่านการตรวจสอบและตรงกับข้อจำกัดอาหาร</p>}</div>)}{meals.map((meal) => <div key={meal.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0e7df] py-2 text-sm"><span>{meal.meal_date} · {meal.meal_type} · {foodName(meal.food_id)} · {meal.status}</span><div className="flex items-center gap-2"><span>{meal.estimated_cost ? money.format(Number(meal.estimated_cost)) : "—"}</span><form action={setMealStatus} className="flex gap-1"><input type="hidden" name="meal_id" value={meal.id}/><button name="status" value={meal.status === "locked" ? "proposed" : "locked"} className="rounded-full border border-[#eaded2] bg-white px-2 py-1 text-xs">{meal.status === "locked" ? "ปลดล็อก" : "ล็อกมื้อ"}</button><button name="status" value="cooked" className="rounded-full bg-[#e9efe4] px-2 py-1 text-xs text-[#526b53]">กินแล้ว</button></form></div></div>)}{plans.length===0 && meals.length===0 && <p className="text-sm text-[#756c64]">ยังไม่มีแผนอาหาร</p>}</div>
           </article>
 
           <article className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
