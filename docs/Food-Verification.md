@@ -20,10 +20,11 @@ This ledger is intentionally conservative. A food is eligible for Smart Random o
 | ยำปลากระป๋อง | [TrueID Food](https://food.trueid.net/detail/VPA13xKOGWOP) | All ten ingredients matched the direct recipe page; the previous broad roundup URL was replaced with this specific recipe URL.
 
 | ผัดกะเพราทะเล | [SHARP WEE CLUB](https://sharp-weeclub.com/%E0%B8%9C%E0%B8%B1%E0%B8%94%E0%B8%81%E0%B8%B0%E0%B9%80%E0%B8%9E%E0%B8%A3%E0%B8%B2%E0%B8%97%E0%B8%B0%E0%B9%80%E0%B8%A5/) | Replaced generic dried chili with the source's dried bird's-eye chili and recorded the listed quantities. |
+| ข้าวมันไก่ | [Kapook](https://cooking.kapook.com/view245054.html) | Replaced generic dark soy with the source-specified sweet dark soy sauce; remaining ingredient links match.
 
-Prices for all twenty-five records remain unknown and are stored as null. Smart Random requires the user to explicitly include foods without price references; the UI warns that the budget cannot be guaranteed for those foods.
+Prices for all twenty-six records remain unknown and are stored as null. Smart Random requires the user to explicitly include foods without price references; the UI warns that the budget cannot be guaranteed for those foods.
 
-**Important safety distinction:** recipe and ingredient-list verification is not the same as allergen or dietary verification. Ingredient-level allergen/dietary verification flags currently default to false. Until every ingredient has label-backed allergen metadata (and verified dietary tags where relevant), households with allergies or dietary restrictions will receive no eligible recommendations. These twenty-five recipes are source-verified, not allergy-certified.
+**Important safety distinction:** recipe and ingredient-list verification is not the same as allergen or dietary verification. Ingredient-level allergen/dietary verification flags currently default to false. Until every ingredient has label-backed allergen metadata (and verified dietary tags where relevant), households with allergies or dietary restrictions will receive no eligible recommendations. These twenty-six recipes are source-verified, not allergy-certified.
 
 ## Not verified
 
