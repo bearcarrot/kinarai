@@ -31,7 +31,7 @@ export default async function WorkspacePage() {
     supabase.from("food_expenses").select("id,amount,description,spent_at").eq("household_id", household.id).order("spent_at", { ascending: false }).limit(20),
     supabase.from("shopping_lists").select("id,title,status").eq("household_id", household.id).order("created_at", { ascending: false }).limit(10),
     supabase.from("shopping_items").select("id,list_id,label,quantity,unit,is_checked").order("created_at").limit(100),
-    supabase.from("foods").select("id,name,name_en,category,estimated_price,data_status").eq("is_active", true).order("name").limit(100),
+    supabase.from("foods").select("id,name,name_en,category,estimated_price,data_status").eq("is_active", true).eq("data_status", "verified").eq("ingredients_verified", true).not("source_url", "is", null).order("name").limit(100),
   ]);
   const plans = plansResult.data ?? [];
   const meals = mealsResult.data ?? [];
@@ -192,13 +192,13 @@ export default async function WorkspacePage() {
           </article>
 
           <article className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
-            <div><h2 className="text-xl font-bold">Decision Room</h2><p className="text-sm text-[#756c64]">เลือกตัวเลือกและโหวตเมนูที่อยากกิน</p></div>
+            <div><h2 className="text-xl font-bold">Decision Room</h2><p className="text-sm text-[#756c64]">เลือกได้เฉพาะเมนูที่ผ่านการตรวจสอบวัตถุดิบและสารก่อภูมิแพ้แล้ว</p></div>
             <form action={createRoom} className="space-y-3">
               <select name="mode" className="min-h-11 w-full rounded-xl border border-[#eaded2] px-3 text-base"><option value="both_must_like">ทั้งคู่ต้องชอบ</option><option value="flexible">ยืดหยุ่น</option><option value="weighted_score">คิดคะแนนถ่วงน้ำหนัก</option></select>
               <div className="grid max-h-44 grid-cols-2 gap-2 overflow-auto">{foods.map((food) => <label key={food.id} className="flex items-center gap-2 rounded-lg bg-[#fff9f2] p-2 text-sm"><input type="checkbox" name="food_id" value={food.id}/><span>{food.name}</span></label>)}</div>
               <button className="min-h-11 w-full rounded-xl bg-[#e86f51] px-4 font-semibold text-white">สร้างห้องโหวต (เลือกอย่างน้อย 2 เมนู)</button>
             </form>
-            <div className="space-y-3">{rooms.map((room) => <div key={room.id} className="rounded-xl border border-[#eaded2] p-3"><div className="flex justify-between gap-2"><strong>{room.title}</strong><span className="text-xs text-[#756c64]">{room.status}</span></div>{options.filter((o) => o.room_id===room.id).map((option) => <form action={vote} key={option.food_id} className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#fff9f2] p-2 text-sm"><input type="hidden" name="room_id" value={room.id}/><span>{foodName(option.food_id)} · {votes.filter((v) => v.room_id===room.id && v.food_id===option.food_id && v.vote==="yes").length} ชอบ</span><input type="hidden" name="food_id" value={option.food_id}/><div className="flex gap-1"><button name="vote" value="yes" className="rounded-full bg-[#64866b] px-3 py-1 text-white">ชอบ</button><button name="vote" value="no" className="rounded-full bg-[#f2e7e1] px-3 py-1">ไม่ชอบ</button><button name="vote" value="maybe" className="rounded-full bg-[#f2e7e1] px-3 py-1">เฉยๆ</button></div></form>)}</div>)}{rooms.length===0 && <p className="text-sm text-[#756c64]">ยังไม่มีห้องตัดสินใจ</p>}</div>
+            <div className="space-y-3">{rooms.map((room) => <div key={room.id} className="rounded-xl border border-[#eaded2] p-3"><div className="flex justify-between gap-2"><strong>{room.title}</strong><span className="text-xs text-[#756c64]">{room.status}</span></div>{options.filter((o) => o.room_id===room.id).map((option) => <form action={vote} key={option.food_id} className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#fff9f2] p-2 text-sm"><input type="hidden" name="room_id" value={room.id}/><span>{foodName(option.food_id)} · {votes.filter((v) => v.room_id===room.id && v.food_id===option.food_id && v.vote==="yes").length} ชอบ</span><input type="hidden" name="food_id" value={option.food_id}/><div className="flex gap-1"><button name="vote" value="yes" className="rounded-full bg-[#64866b] px-3 py-1 text-white">ชอบ</button><button name="vote" value="no" className="rounded-full bg-[#f2e7e1] px-3 py-1">ไม่ชอบ</button><button name="vote" value="maybe" className="rounded-full bg-[#f2e7e1] px-3 py-1">เฉยๆ</button></div></form>)}</div>)}{rooms.length===0 && <p className="text-sm text-[#756c64]">ยังไม่มีห้องตัดสินใจ · เมนูจะปรากฏเมื่อผ่านการตรวจสอบวัตถุดิบและสารก่อภูมิแพ้</p>}</div>
           </article>
 
           <article className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
