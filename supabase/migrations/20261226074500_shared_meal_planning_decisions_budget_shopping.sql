@@ -117,7 +117,19 @@ create policy decision_votes_insert_self on public.decision_votes for insert to 
  with check(user_id=(select auth.uid()) and exists(select 1 from public.decision_rooms r join public.household_members hm on hm.household_id=r.household_id where r.id=decision_votes.room_id and hm.user_id=(select auth.uid()) and r.status='open')
  and exists(select 1 from public.decision_room_options o where o.room_id=decision_votes.room_id and o.food_id=decision_votes.food_id));
 create policy decision_votes_update_self on public.decision_votes for update to authenticated
- using(user_id=(select auth.uid())) with check(user_id=(select auth.uid()));
+ using(user_id=(select auth.uid()) and exists(
+   select 1 from public.decision_rooms r
+   join public.household_members hm on hm.household_id=r.household_id
+   where r.id=decision_votes.room_id and hm.user_id=(select auth.uid()) and r.status='open'
+ ))
+ with check(user_id=(select auth.uid()) and exists(
+   select 1 from public.decision_rooms r
+   join public.household_members hm on hm.household_id=r.household_id
+   where r.id=decision_votes.room_id and hm.user_id=(select auth.uid()) and r.status='open'
+ ) and exists(
+   select 1 from public.decision_room_options o
+   where o.room_id=decision_votes.room_id and o.food_id=decision_votes.food_id
+ ));
 
 alter table public.household_budgets enable row level security;
 create policy budgets_select_member on public.household_budgets for select to authenticated
@@ -132,9 +144,15 @@ alter table public.food_expenses enable row level security;
 create policy expenses_select_member on public.food_expenses for select to authenticated
  using(exists(select 1 from public.household_members hm where hm.household_id=food_expenses.household_id and hm.user_id=(select auth.uid())));
 create policy expenses_insert_member on public.food_expenses for insert to authenticated
- with check(recorded_by=(select auth.uid()) and exists(select 1 from public.household_members hm where hm.household_id=food_expenses.household_id and hm.user_id=(select auth.uid())));
+ with check(recorded_by=(select auth.uid())
+   and exists(select 1 from public.household_members hm where hm.household_id=food_expenses.household_id and hm.user_id=(select auth.uid()))
+   and (budget_id is null or exists(select 1 from public.household_budgets b where b.id=food_expenses.budget_id and b.household_id=food_expenses.household_id)));
 create policy expenses_update_self on public.food_expenses for update to authenticated
- using(recorded_by=(select auth.uid())) with check(recorded_by=(select auth.uid()));
+ using(recorded_by=(select auth.uid())
+   and exists(select 1 from public.household_members hm where hm.household_id=food_expenses.household_id and hm.user_id=(select auth.uid())))
+ with check(recorded_by=(select auth.uid())
+   and exists(select 1 from public.household_members hm where hm.household_id=food_expenses.household_id and hm.user_id=(select auth.uid()))
+   and (budget_id is null or exists(select 1 from public.household_budgets b where b.id=food_expenses.budget_id and b.household_id=food_expenses.household_id)));
 
 alter table public.shopping_lists enable row level security;
 create policy shopping_lists_select_member on public.shopping_lists for select to authenticated
