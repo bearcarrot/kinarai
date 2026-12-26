@@ -22,3 +22,4 @@ The current branch establishes the responsive product foundation. Supabase-backe
 - [Design system](docs/Design.md)
 - [Architecture](docs/Architecture.md)
 - [Database](docs/Database.md)
+- [Food verification ledger](docs/Food-Verification.md)
