@@ -45,7 +45,7 @@ export default async function SmartRandomPage() {
     supabase.from("food_restrictions").select("restriction_type,value,severity").eq("household_id", membership.household_id),
     supabase.from("food_preferences").select("food_id,preference,user_id").eq("household_id", membership.household_id),
     supabase.from("foods")
-      .select("id,is_active,data_status,ingredients_verified,name,name_en,category,cuisine,image_url,estimated_price,source_name,source_url,verified_at,ingredients_verified_at,food_ingredients(is_optional,ingredients(name,allergen_codes,dietary_tags))")
+      .select("id,is_active,data_status,ingredients_verified,name,name_en,category,cuisine,image_url,estimated_price,source_name,source_url,verified_at,ingredients_verified_at,food_ingredients(is_optional,ingredients(name,allergen_codes,dietary_tags,allergen_verified,allergen_verified_at,allergen_source_url,dietary_verified,dietary_verified_at,dietary_source_url))")
       .eq("is_active", true)
       .eq("data_status", "verified")
       .eq("ingredients_verified", true)

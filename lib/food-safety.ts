@@ -1,5 +1,5 @@
 export type FoodSafetyRestriction = { restriction_type: string; value: string; severity?: string };
-export type FoodSafetyIngredient = { name: string; allergen_codes: string[]; dietary_tags: string[] };
+export type FoodSafetyIngredient = { name: string; allergen_codes: string[]; dietary_tags: string[]; allergen_verified: boolean; allergen_verified_at: string | null; allergen_source_url: string | null; dietary_verified: boolean; dietary_verified_at: string | null; dietary_source_url: string | null };
 export type FoodSafetyFood = {
   id: string; is_active: boolean; data_status: string; source_url: string | null;
   verified_at: string | null; ingredients_verified: boolean; ingredients_verified_at: string | null;
@@ -60,9 +60,16 @@ export function isVerifiedFoodEligible(food: FoodSafetyFood, restrictions: FoodS
     const ingredient = link.ingredients;
     if (!ingredient) return false;
     const codes = ingredient.allergen_codes ?? [];
-    if (allergyCodes.size > 0 && codes.some((code) => !canonicalAllergen(code))) return false;
-    if (codes.some((code) => allergyCodes.has(canonicalAllergen(code) ?? code.trim().toLowerCase()))) return false;
+    if (allergyCodes.size > 0) {
+      if (!ingredient.allergen_verified || !ingredient.allergen_verified_at ||
+          !ingredient.allergen_source_url?.startsWith("https://") || codes.some((code) => !canonicalAllergen(code))) return false;
+      if (codes.some((code) => allergyCodes.has(canonicalAllergen(code) ?? code.trim().toLowerCase()))) return false;
+    }
     const tags = ingredient.dietary_tags ?? [];
-    return requiredDietaryTags.every((required) => tags.some((tag) => canonicalDietary(tag) === required));
+    if (requiredDietaryTags.length > 0 &&
+        (!ingredient.dietary_verified || !ingredient.dietary_verified_at ||
+          !ingredient.dietary_source_url?.startsWith("https://") ||
+          !requiredDietaryTags.every((required) => tags.some((tag) => canonicalDietary(tag) === required)))) return false;
+    return true;
   });
 }

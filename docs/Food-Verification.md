@@ -30,7 +30,9 @@ Examples of mismatches identified during review:
 1. Use a direct recipe page or original recipe PDF, not a search snippet or unrelated roundup.
 2. Compare every required ingredient, including ingredients mentioned only in preparation steps.
 3. Record optional garnish as optional; do not treat optional ingredients as guaranteed present.
-4. Preserve allergen codes from the actual ingredient/product where available. Unknown allergen metadata remains a blocker when restrictions are configured.
+4. Verify allergen codes against the actual ingredient/product label. A blank allergen list is not proof of absence; each ingredient must have allergen verification metadata before it can pass a household allergy filter.
+5. Verify dietary tags independently. A blank dietary tag list is not proof that a food meets a diet.
+6. Preserve source links for both metadata sets. Unknown allergen or dietary metadata remains a blocker when those restrictions are configured.
 5. Do not invent recipe quantities, serving counts, prices, calories, or nutritional values.
 6. Keep current price null unless a dated, attributable price source is available.
 7. A recipe may be source-verified while remaining unusable for a budget cap if its price is unknown.

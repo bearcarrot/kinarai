@@ -37,7 +37,7 @@ export async function POST() {
     : { data: [] as { id: string; name: string }[] };
   const preferenceNames = new Map((preferenceFoods ?? []).map((food) => [food.id, food.name]));
   const [foodResult, membersResult] = await Promise.all([
-    supabase.from("foods").select("id,name,is_active,data_status,source_url,verified_at,ingredients_verified,ingredients_verified_at,food_ingredients(ingredients(name,allergen_codes,dietary_tags))")
+    supabase.from("foods").select("id,name,is_active,data_status,source_url,verified_at,ingredients_verified,ingredients_verified_at,food_ingredients(ingredients(name,allergen_codes,dietary_tags,allergen_verified,allergen_verified_at,allergen_source_url,dietary_verified,dietary_verified_at,dietary_source_url))")
       .eq("is_active", true).eq("data_status", "verified").eq("ingredients_verified", true)
       .not("source_url", "is", null).not("verified_at", "is", null).not("ingredients_verified_at", "is", null).limit(200),
     supabase.from("household_members").select("user_id").eq("household_id", membership.household_id),
