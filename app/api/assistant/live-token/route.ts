@@ -49,7 +49,7 @@ export async function POST() {
   const preferenceContext = preferenceRows.map((row) =>
     `- ${preferenceNames.get(row.food_id) ?? "เมนูที่ไม่พบ"}: ${row.preference} (สมาชิก ${row.user_id === user.id ? "ผู้ใช้ปัจจุบัน" : "อีกคน"})`,
   ).join("\n");
-  const restrictionContext = restrictions.map((item) => `- ${item.restriction_type}: ${item.value} (${"strict"})`).join("\n");
+  const restrictionContext = restrictions.map((item) => `- ${item.restriction_type}: ${item.value} (${item.severity ?? "strict"})`).join("\n");
   const systemInstruction = [
     "You are Kinrai, a concise Thai-language meal decision assistant for a two-person household.",
     "Help with meal ideas, comparing preferences, planning, and explaining choices. The application, not the AI, is authoritative for data writes and safety filtering.",
