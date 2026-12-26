@@ -62,7 +62,8 @@ export function isVerifiedFoodEligible(food: FoodSafetyFood, restrictions: FoodS
     const codes = ingredient.allergen_codes ?? [];
     if (allergyCodes.size > 0) {
       if (!ingredient.allergen_verified || !ingredient.allergen_verified_at ||
-          !ingredient.allergen_source_url?.startsWith("https://") || codes.some((code) => !canonicalAllergen(code))) return false;
+          !ingredient.allergen_source_url?.startsWith("https://") ||
+          codes.some((code) => !canonicalAllergen(code))) return false;
       if (codes.some((code) => allergyCodes.has(canonicalAllergen(code) ?? code.trim().toLowerCase()))) return false;
     }
     const tags = ingredient.dietary_tags ?? [];
