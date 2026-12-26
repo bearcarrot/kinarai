@@ -13,9 +13,9 @@ update public.food_ingredients fi
 set quantity = v.quantity,
     unit = 'กรัม',
     source_url = 'https://nutrition.ajinomotofoundation.or.th/static/media/recipe/2021/03/22/10/bd6a/ลูกชิ้นปลาผัดกะเพรา.pdf'
-from public.foods f
-join public.ingredients i on i.id = fi.ingredient_id
-join (values
+from public.foods f,
+     public.ingredients i,
+     (values
  ('กระเทียม', 4.0::numeric),
  ('ข้าวโพดอ่อน', 40.0::numeric),
  ('แครอท', 40.0::numeric),
@@ -29,8 +29,10 @@ join (values
  ('ใบกะเพรา', 8.0::numeric),
  ('พริกขี้หนู', 1.6::numeric),
  ('ลูกชิ้นปลา', 80.0::numeric)
-) as v(ingredient_name, quantity) on i.name = v.ingredient_name
+) as v(ingredient_name, quantity)
 where fi.food_id = f.id
+  and fi.ingredient_id = i.id
+  and i.name = v.ingredient_name
   and f.source_url = 'https://nutrition.ajinomotofoundation.or.th/static/media/recipe/2021/03/22/10/bd6a/ลูกชิ้นปลาผัดกะเพรา.pdf';
 
 update public.foods

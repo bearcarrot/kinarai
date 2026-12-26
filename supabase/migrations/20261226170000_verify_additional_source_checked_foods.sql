@@ -35,9 +35,9 @@ set source_url = 'https://www.deksomboon.com/recipe-detail/detail-337.html',
       when i.name in ('น้ำปลา', 'น้ำมะนาว') then 'ช้อนโต๊ะ'
       else fi.unit
     end
-from public.foods f
-join public.ingredients i on i.id = fi.ingredient_id
+from public.foods f, public.ingredients i
 where fi.food_id = f.id
+  and fi.ingredient_id = i.id
   and f.source_url = 'https://www.deksomboon.com/recipe-detail/detail-337.html';
 
 update public.foods
