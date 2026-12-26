@@ -14,6 +14,8 @@ This ledger is intentionally conservative. A food is eligible for Smart Random o
 
 Prices for these records remain unknown and are stored as null. Smart Random requires the user to explicitly include foods without price references; the UI warns that the budget cannot be guaranteed for those foods.
 
+**Important safety distinction:** recipe and ingredient-list verification is not the same as allergen or dietary verification. Ingredient-level allergen/dietary verification flags currently default to false. Until every ingredient has label-backed allergen metadata (and verified dietary tags where relevant), households with allergies or dietary restrictions will receive no eligible recommendations. These five recipes are source-verified, not allergy-certified.
+
 ## Not verified
 
 All other active menu records remain unverified until the source ingredient list, preparation steps, and database ingredient links are reconciled. Do not set `data_status='verified'` or `ingredients_verified=true` to increase the number of available recommendations.
