@@ -117,7 +117,7 @@ export default async function SmartRandomPage() {
       <div className="mx-auto max-w-5xl space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <Link href="/" className="text-sm font-semibold text-[#c55b42]">← Kinrai</Link>
+            <Link href="/" className="text-sm font-semibold text-[#c55b42]">← Kinarai</Link>
             <p className="mt-4 text-xs font-bold tracking-[.16em] text-[#c17c61]">VERIFIED FOOD ONLY</p>
             <h1 className="mt-1 text-3xl font-extrabold">Smart Random</h1>
             <p className="mt-2 text-sm text-[#81776c]">{household.name} · สุ่มจากเมนูที่ผ่านการตรวจแหล่งข้อมูลและส่วนผสมแล้ว</p>

@@ -1,4 +1,4 @@
-# Kinrai Implementation Roadmap
+# Kinarai Implementation Roadmap
 
 The Product Definition and Design System remain the source of truth. This roadmap describes the current implementation branch and release blockers; a checked-in feature is not considered production-ready until its migration, automated checks, and manual acceptance tests pass.
 

@@ -1,4 +1,4 @@
-# Kinrai — Database Plan
+# Kinarai — Database Plan
 
 The first migration is intentionally additive and tenant-aware. Every household-owned row is scoped through `household_id`; membership policies must verify the authenticated user is an active member of that household.
 

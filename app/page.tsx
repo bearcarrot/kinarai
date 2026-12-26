@@ -17,7 +17,7 @@ export default async function HomePage() {
         <div className="mx-auto flex min-h-[85vh] max-w-5xl flex-col justify-center">
           <Link href="/" className="flex w-fit items-center gap-3">
             <span className="grid size-12 place-items-center rounded-2xl bg-[#e86f51] text-white"><ChefHat size={26}/></span>
-            <span className="text-2xl font-extrabold">Kinrai<span className="text-[#e86f51]">.</span></span>
+            <span className="text-2xl font-extrabold">Kinarai<span className="text-[#e86f51]">.</span></span>
           </Link>
           <p className="mt-12 text-xs font-bold tracking-[.18em] text-[#c17c61]">LESS THINKING. MORE EATING.</p>
           <h1 className="mt-3 max-w-3xl text-4xl font-extrabold leading-tight sm:text-6xl">กินอะไรดี<br/><span className="text-[#e86f51]">เลือกด้วยกันได้ง่ายขึ้น</span></h1>
@@ -43,7 +43,7 @@ export default async function HomePage() {
     return (
       <main className="grid min-h-screen place-items-center bg-[#fff9f2] px-4 py-10 text-[#27231f]">
         <section className="w-full max-w-xl rounded-[28px] border border-[#eee5d9] bg-white p-7 sm:p-9">
-          <p className="text-xs font-bold tracking-[.16em] text-[#c17c61]">WELCOME TO KINRAI</p>
+          <p className="text-xs font-bold tracking-[.16em] text-[#c17c61]">WELCOME TO KINARAI</p>
           <h1 className="mt-3 text-3xl font-extrabold">สร้างโต๊ะอาหารของคุณ</h1>
           <p className="mt-3 text-sm leading-6 text-[#81776c]">สร้างครัวเรือนเพื่อบันทึกความชอบอาหารและแชร์การตัดสินใจกับอีกคน</p>
           <div className="mt-6 flex flex-wrap gap-3"><Link href="/account" className={primaryLink}>ตั้งค่าครัวเรือน <ArrowRight size={16}/></Link><Link href="/restaurants" className={secondaryLink}>ค้นหาร้านอาหาร <MapPin size={16}/></Link></div>
@@ -73,7 +73,7 @@ export default async function HomePage() {
     <main className="min-h-screen bg-[#fff9f2] px-4 py-8 text-[#27231f] sm:px-6">
       <div className="mx-auto max-w-6xl space-y-8">
         <header className="flex flex-wrap items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-2xl bg-[#e86f51] text-white"><ChefHat size={24}/></span><span className="text-2xl font-extrabold">Kinrai<span className="text-[#e86f51]">.</span></span></Link>
+          <Link href="/" className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-2xl bg-[#e86f51] text-white"><ChefHat size={24}/></span><span className="text-2xl font-extrabold">Kinarai<span className="text-[#e86f51]">.</span></span></Link>
           <div className="flex flex-wrap gap-2"><Link href="/preferences" className={secondaryLink}>ความชอบ</Link><Link href="/account" className={secondaryLink}>บัญชี</Link></div>
         </header>
         <section className="rounded-[28px] bg-[#302820] p-7 text-white sm:p-10">
@@ -94,7 +94,7 @@ export default async function HomePage() {
           </article>
           <aside className="space-y-3">
             <Link href="/preferences" className="flex min-h-16 items-center gap-3 rounded-2xl border border-[#eee5d9] bg-white p-4"><Heart className="text-[#e86f51]"/><span><b className="block text-sm">ความชอบและข้อจำกัด</b><small className="text-xs text-[#81776c]">แยกข้อมูลตามสมาชิก</small></span></Link>
-            <Link href="/restaurants" className="flex min-h-16 items-center gap-3 rounded-2xl border border-[#eee5d9] bg-white p-4"><MapPin className="text-[#64866b]"/><span><b className="block text-sm">ค้นหาร้านอาหาร</b><small className="text-xs text-[#81776c]">เปิดผลค้นหาจาก Google Maps</small></span></Link><Link href="/assistant" className="flex min-h-16 items-center gap-3 rounded-2xl border border-[#eee5d9] bg-white p-4"><MessageCircle className="text-[#c17c61]"/><span><b className="block text-sm">Kinrai AI</b><small className="text-xs text-[#81776c]">ผู้ช่วยสนทนาเรื่องอาหาร</small></span></Link><Link href="/inventory" className="flex min-h-16 items-center gap-3 rounded-2xl border border-[#eee5d9] bg-white p-4"><Package className="text-[#64866b]"/><span><b className="block text-sm">วัตถุดิบในบ้าน</b><small className="text-xs text-[#81776c]">จัดการสต็อกครัวเรือน</small></span></Link>
+            <Link href="/restaurants" className="flex min-h-16 items-center gap-3 rounded-2xl border border-[#eee5d9] bg-white p-4"><MapPin className="text-[#64866b]"/><span><b className="block text-sm">ค้นหาร้านอาหาร</b><small className="text-xs text-[#81776c]">เปิดผลค้นหาจาก Google Maps</small></span></Link><Link href="/assistant" className="flex min-h-16 items-center gap-3 rounded-2xl border border-[#eee5d9] bg-white p-4"><MessageCircle className="text-[#c17c61]"/><span><b className="block text-sm">Kinarai AI</b><small className="text-xs text-[#81776c]">ผู้ช่วยสนทนาเรื่องอาหาร</small></span></Link><Link href="/inventory" className="flex min-h-16 items-center gap-3 rounded-2xl border border-[#eee5d9] bg-white p-4"><Package className="text-[#64866b]"/><span><b className="block text-sm">วัตถุดิบในบ้าน</b><small className="text-xs text-[#81776c]">จัดการสต็อกครัวเรือน</small></span></Link>
             <Link href="/workspace" className="flex min-h-16 items-center gap-3 rounded-2xl border border-[#eee5d9] bg-white p-4"><CalendarDays className="text-[#c17c61]"/><span><b className="block text-sm">งบและรายการซื้อของ</b><small className="text-xs text-[#81776c]">จัดการใน Workspace</small></span></Link>
           </aside>
         </section>

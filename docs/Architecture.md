@@ -1,4 +1,4 @@
-# Kinrai — Architecture
+# Kinarai — Architecture
 
 ## Application
 - Next.js App Router with TypeScript, deployed on Vercel.

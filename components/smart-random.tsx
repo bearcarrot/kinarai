@@ -95,7 +95,7 @@ export function SmartRandom({
           <>
             {selected.imageUrl ? <img src={selected.imageUrl} alt={selected.name} className="h-64 w-full object-cover sm:h-80" /> : <div className="grid h-64 place-items-center bg-[#e9efe4] text-[#64866b]"><ChefHat size={48}/></div>}
             <div className="p-6 sm:p-8">
-              <p className="text-xs font-bold tracking-wider text-[#c17c61]">VERIFIED KINRAI PICK</p>
+              <p className="text-xs font-bold tracking-wider text-[#c17c61]">VERIFIED KINARAI PICK</p>
               <h2 className="mt-2 text-3xl font-extrabold">{selected.name}</h2>
               <p className="mt-1 text-sm text-[#81776c]">{selected.nameEn ?? selected.cuisine} · {selected.category}</p>
               <div className="mt-5 rounded-2xl bg-[#fff9f2] p-4">
