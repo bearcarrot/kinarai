@@ -34,13 +34,17 @@ export function SmartRandom({
   const [budget, setBudget] = useState(200);
   const [includeUnknownPrice, setIncludeUnknownPrice] = useState(false);
   const [matchMode, setMatchMode] = useState<"both_must_like" | "flexible" | "weighted_score">("weighted_score");
+  const [selectedCuisine, setSelectedCuisine] = useState("all");
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const cuisines = useMemo(() => [...new Set(foods.map((food) => food.cuisine).filter(Boolean))].sort(), [foods]);
+  const categories = useMemo(() => [...new Set(foods.map((food) => food.category).filter(Boolean))].sort(), [foods]);
   const [history, setHistory] = useState<string[]>(recentFoodIds);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [feedbackPending, setFeedbackPending] = useState(false);
 
   const candidates = useMemo(
-    () => foods.filter((food) => (food.estimatedPrice === null ? includeUnknownPrice : food.estimatedPrice <= budget) && (matchMode === "both_must_like" ? food.memberPreferences.length > 0 && food.memberPreferences.every((value) => value === "love" || value === "like") : matchMode === "flexible" ? food.memberPreferences.every((value) => value !== "dislike" && value !== "never") : true),
+    () => foods.filter((food) => (food.estimatedPrice === null ? includeUnknownPrice : food.estimatedPrice <= budget) && (selectedCuisine === "all" || food.cuisine === selectedCuisine) && (selectedCategory === "all" || food.category === selectedCategory) && (matchMode === "both_must_like" ? food.memberPreferences.length > 0 && food.memberPreferences.every((value) => value === "love" || value === "like") : matchMode === "flexible" ? food.memberPreferences.every((value) => value !== "dislike" && value !== "never") : true),
     [foods, budget],
   );
   const selected = candidates.find((food) => food.id === selectedId) ?? null;
@@ -117,6 +121,10 @@ export function SmartRandom({
       <aside className="space-y-4">
         <div className="rounded-[24px] border border-[#eee5d9] bg-white p-5">
           <h3 className="font-extrabold">ตั้งค่าการสุ่ม</h3>
+          <label className="mt-4 block text-sm font-semibold text-[#81776c]" htmlFor="food-category">ประเภทอาหาร</label>
+          <select id="food-category" value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-[#eaded2] bg-white px-3 text-sm"><option value="all">ทุกประเภท</option>{categories.map((value) => <option key={value} value={value}>{value}</option>)}</select>
+          <label className="mt-3 block text-sm font-semibold text-[#81776c]" htmlFor="food-cuisine">สไตล์อาหาร</label>
+          <select id="food-cuisine" value={selectedCuisine} onChange={(event) => setSelectedCuisine(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-[#eaded2] bg-white px-3 text-sm"><option value="all">ทุกสไตล์</option>{cuisines.map((value) => <option key={value} value={value}>{value}</option>)}</select>
           <label className="mt-4 block text-sm font-semibold text-[#81776c]" htmlFor="match-mode">โหมดจับคู่ความชอบ</label>
           <select id="match-mode" value={matchMode} onChange={(event) => setMatchMode(event.target.value as typeof matchMode)} className="mt-2 min-h-11 w-full rounded-xl border border-[#eaded2] bg-white px-3 text-sm">
             <option value="both_must_like">ทั้งคู่ต้องชอบ</option>
