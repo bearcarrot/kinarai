@@ -107,9 +107,10 @@ export default async function SmartRandomPage() {
     }];
   });
 
-  const blockedReason = restrictionsResult.error || foodsResult.error
+  const blockedReason = restrictionsResult.error || foodsResult.error || preferencesResult.error || membersResult.error
     ? "ไม่สามารถอ่านข้อมูลอาหารหรือข้อจำกัดได้ในขณะนี้ ระบบจึงหยุดการสุ่มไว้ก่อน"
-    : getRestrictionBlockReason(restrictions);
+    : getRestrictionBlockReason(restrictions) ??
+      (rawFoods.length > 0 && eligibleFoods.length === 0 ? "ไม่มีเมนูที่ผ่านการตรวจสอบและตรงกับข้อจำกัดอาหารของครัวเรือนนี้" : null);
 
   return (
     <main className="min-h-screen bg-[#fff9f2] px-4 py-8 text-[#27231f] sm:px-6">

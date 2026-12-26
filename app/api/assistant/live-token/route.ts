@@ -29,7 +29,7 @@ export async function POST() {
     return NextResponse.json({ error: "อ่านข้อมูลครัวเรือนไม่สำเร็จ" }, { status: 503 });
   }
 
-  const restrictions = (restrictionsResult.data ?? []) as FoodSafetyRestriction[];
+  const restrictions = (restrictionsResult.data ?? []) as (FoodSafetyRestriction & { severity?: string })[];
   const preferenceRows = preferencesResult.data ?? [];
   const foodIds = [...new Set(preferenceRows.map((row) => row.food_id))];
   const { data: preferenceFoods } = foodIds.length
