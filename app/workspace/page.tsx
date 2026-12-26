@@ -27,7 +27,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
   const savedMessages: Record<string, string> = { plan: "สร้างแผนอาหารแล้ว", meal: "เพิ่มมื้ออาหารแล้ว", room: "สร้าง Decision Room แล้ว", budget: "บันทึกงบประมาณแล้ว", expense: "บันทึกค่าใช้จ่ายแล้ว", list: "สร้าง Shopping List แล้ว", item: "อัปเดตรายการซื้อของแล้ว", "meal-status": "อัปเดตสถานะมื้ออาหารแล้ว", generated: "เติมมื้อที่ว่างในแผนแล้ว", decision: "ยืนยันเมนูร่วมกันแล้ว", "shopping-list": "สร้าง Shopping List จากเมนูที่ตรวจสอบแล้ว", "inventory-covers-plan": "วัตถุดิบในสต็อกเพียงพอสำหรับแผนนี้ ไม่ต้องซื้อเพิ่ม", "plan-already-filled": "แผนนี้มีมื้ออาหารครบแล้ว ระบบไม่ได้เปลี่ยนมื้อเดิม" };
   const savedMessage = params.saved ? savedMessages[params.saved] : null;
   const [plansResult, mealsResult, roomsResult, optionsResult, votesResult, budgetsResult,
-    expensesResult, listsResult, itemsResult, foodsResult, restrictionsResult] = await Promise.all([
+    expensesResult, listsResult, itemsResult, foodsResult, restrictionsResult, membersResult] = await Promise.all([
     supabase.from("meal_plans").select("id,title,start_date,end_date,status").eq("household_id", household.id).order("start_date", { ascending: false }).limit(10),
     supabase.from("planned_meals").select("id,plan_id,food_id,meal_date,meal_type,status,estimated_cost").eq("household_id", household.id).order("meal_date").limit(40),
     supabase.from("decision_rooms").select("id,title,mode,status,decided_food_id,created_at").eq("household_id", household.id).order("created_at", { ascending: false }).limit(10),
