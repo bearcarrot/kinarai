@@ -21,6 +21,8 @@ create table public.household_invite_claims (
   created_at timestamptz not null default now()
 );
 
+create unique index household_members_user_id_unique on public.household_members(user_id);
+
 create index household_invites_household_active_idx
   on public.household_invites(household_id, expires_at)
   where used_at is null;
@@ -53,6 +55,35 @@ with check (
   claimed_by = (select auth.uid())
   and token_hash ~ '^[a-f0-9]{64}$'
 );
+
+create or replace function private.guard_household_member_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_member_count integer;
+begin
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(new.household_id::text, 0)
+  );
+
+  select count(*) into v_member_count
+  from public.household_members
+  where household_id = new.household_id;
+
+  if v_member_count >= 2 then
+    raise exception 'household_full' using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$;
+
+create trigger household_members_guard_before_insert
+before insert on public.household_members
+for each row execute function private.guard_household_member_insert();
 
 create or replace function private.guard_household_invite_create()
 returns trigger
@@ -155,6 +186,7 @@ begin
 end;
 $$;
 
+revoke all on function private.guard_household_member_insert() from public, anon, authenticated;
 revoke all on function private.guard_household_invite_create() from public, anon, authenticated;
 revoke all on function private.consume_household_invite() from public, anon, authenticated;
 

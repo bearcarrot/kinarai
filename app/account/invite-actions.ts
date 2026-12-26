@@ -24,7 +24,7 @@ export async function createHouseholdInvite(): Promise<InviteResult> {
   }
 
   const requestHeaders = await headers();
-  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+  const host = (requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host"))?.split(",")[0]?.trim();
   const forwardedProto = requestHeaders.get("x-forwarded-proto");
   const protocol = forwardedProto?.split(",")[0]?.trim() || (host?.includes("localhost") ? "http" : "https");
   const origin = host ? protocol + "://" + host : process.env.NEXT_PUBLIC_SITE_URL;

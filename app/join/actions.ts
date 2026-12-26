@@ -22,6 +22,7 @@ export async function redeemHouseholdInvite(formData: FormData) {
   if (error) {
     if (error.message.includes("household_full")) redirect("/join/" + token + "?error=full");
     if (error.message.includes("already_member")) redirect("/join/" + token + "?error=member");
+    if (error.message.includes("already_in_household")) redirect("/join/" + token + "?error=other_household");
     if (error.message.includes("invite_invalid_or_expired")) redirect("/join/" + token + "?error=expired");
     redirect("/join/" + token + "?error=invalid");
   }
