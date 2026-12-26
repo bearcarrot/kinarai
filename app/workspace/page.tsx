@@ -21,8 +21,11 @@ async function getHouseholdContext() {
   return { supabase, user, household };
 }
 
-export default async function WorkspacePage() {
+export default async function WorkspacePage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const { supabase, household } = await getHouseholdContext();
+  const params = await searchParams;
+  const savedMessages: Record<string, string> = { plan: "สร้างแผนอาหารแล้ว", meal: "เพิ่มมื้ออาหารแล้ว", room: "สร้าง Decision Room แล้ว", budget: "บันทึกงบประมาณแล้ว", expense: "บันทึกค่าใช้จ่ายแล้ว", list: "สร้าง Shopping List แล้ว", item: "อัปเดตรายการซื้อของแล้ว", "meal-status": "อัปเดตสถานะมื้ออาหารแล้ว", generated: "เติมมื้อที่ว่างในแผนแล้ว", decision: "ยืนยันเมนูร่วมกันแล้ว", "shopping-list": "สร้าง Shopping List จากเมนูที่ตรวจสอบแล้ว", "inventory-covers-plan": "วัตถุดิบในสต็อกเพียงพอสำหรับแผนนี้ ไม่ต้องซื้อเพิ่ม" };
+  const savedMessage = params.saved ? savedMessages[params.saved] : null;
   const [plansResult, mealsResult, roomsResult, optionsResult, votesResult, budgetsResult,
     expensesResult, listsResult, itemsResult, foodsResult, restrictionsResult] = await Promise.all([
     supabase.from("meal_plans").select("id,title,start_date,end_date,status").eq("household_id", household.id).order("start_date", { ascending: false }).limit(10),
@@ -36,6 +39,7 @@ export default async function WorkspacePage() {
     supabase.from("shopping_items").select("id,list_id,label,quantity,unit,is_checked").order("created_at").limit(100),
     supabase.from("foods").select("id,name,name_en,category,estimated_price,is_active,data_status,source_url,verified_at,ingredients_verified,ingredients_verified_at,food_ingredients(source_url,ingredients(name,allergen_codes,dietary_tags,allergen_verified,allergen_verified_at,allergen_source_url,dietary_verified,dietary_verified_at,dietary_source_url))").eq("is_active", true).eq("data_status", "verified").eq("ingredients_verified", true).not("source_url", "is", null).order("name").limit(100),
     supabase.from("food_restrictions").select("restriction_type,value").eq("household_id", household.id),
+    supabase.from("household_members").select("user_id,role").eq("household_id", household.id),
   ]);
   const plans = plansResult.data ?? [];
   const meals = mealsResult.data ?? [];
@@ -47,6 +51,7 @@ export default async function WorkspacePage() {
   const lists = listsResult.data ?? [];
   const items = itemsResult.data ?? [];
   const restrictions = (restrictionsResult.data ?? []) as FoodSafetyRestriction[];
+  const members = membersResult.data ?? [];
   const rawFoods = (foodsResult.data ?? []) as unknown as WorkspaceFood[];
   const foods = restrictionsResult.error ? [] : rawFoods.filter((food) => isVerifiedFoodEligible(food, restrictions));
   const foodName = (id: string | null) => foods.find((food) => food.id === id)?.name ?? "เมนูที่ไม่พบ";
@@ -144,7 +149,7 @@ export default async function WorkspacePage() {
         .reduce((sum, row) => sum + (row.preference === "love" ? 4 : row.preference === "like" ? 2 : row.preference === "dislike" ? -2 : 0), 0);
       eligibleFoodIds.sort((a, b) => score(b) - score(a));
     }
-    if (restrictionCheck.error || foodCheck.error || membersCheck.error || preferencesCheck.error || eligibleFoodIds.length !== foodIds.length) {
+    if (restrictionCheck.error || foodCheck.error || membersCheck.error || preferencesCheck.error || (membersCheck.data ?? []).length !== 2 || eligibleFoodIds.length !== foodIds.length) {
       redirect("/workspace?error=มีเมนูที่ไม่ผ่านความปลอดภัยหรือไม่ตรงกับโหมดความชอบของสมาชิกทุกคน");
     }
     const { data: room, error } = await supabase.from("decision_rooms").insert({
@@ -427,6 +432,8 @@ export default async function WorkspacePage() {
           <div className="flex flex-wrap gap-2"><Link href="/preferences" className="rounded-full border border-[#eaded2] bg-white px-4 py-2 text-sm">ความชอบและข้อจำกัด</Link><Link href="/inventory" className="rounded-full border border-[#eaded2] bg-white px-4 py-2 text-sm">วัตถุดิบในบ้าน</Link><Link href="/account" className="rounded-full border border-[#eaded2] bg-white px-4 py-2 text-sm">บัญชีและครัวเรือน</Link></div>
         </header>
 
+        {params.error && <p role="alert" className="rounded-xl bg-[#fff0e8] p-3 text-sm text-[#a34f38]">{params.error}</p>}
+        {savedMessage && <p role="status" className="rounded-xl bg-[#e9efe4] p-3 text-sm text-[#526b53]">{savedMessage}</p>}
         <section className="grid gap-3 sm:grid-cols-3">
           <article className="rounded-2xl bg-white p-5 shadow-sm"><p className="text-sm text-[#756c64]">แผนอาหาร</p><p className="mt-2 text-3xl font-bold">{plans.length}</p><p className="text-xs text-[#756c64]">แผนที่บันทึกไว้</p></article>
           <article className="rounded-2xl bg-white p-5 shadow-sm"><p className="text-sm text-[#756c64]">ห้องตัดสินใจ</p><p className="mt-2 text-3xl font-bold">{rooms.length}</p><p className="text-xs text-[#756c64]">ห้องล่าสุด</p></article>
@@ -449,7 +456,7 @@ export default async function WorkspacePage() {
             <form action={createRoom} className="space-y-3">
               <select name="mode" className="min-h-11 w-full rounded-xl border border-[#eaded2] px-3 text-base"><option value="both_must_like">ทั้งคู่ต้องชอบ</option><option value="flexible">ยืดหยุ่น</option><option value="weighted_score">คิดคะแนนถ่วงน้ำหนัก</option></select>
               <div className="grid max-h-44 grid-cols-2 gap-2 overflow-auto">{foods.map((food) => <label key={food.id} className="flex items-center gap-2 rounded-lg bg-[#fff9f2] p-2 text-sm"><input type="checkbox" name="food_id" value={food.id}/><span>{food.name}</span></label>)}</div>
-              <button className="min-h-11 w-full rounded-xl bg-[#e86f51] px-4 font-semibold text-white">สร้างห้องโหวต (เลือกอย่างน้อย 2 เมนู)</button>
+              <button disabled={members.length !== 2 || foods.length < 2} className="min-h-11 w-full rounded-xl bg-[#e86f51] px-4 font-semibold text-white disabled:opacity-40">สร้างห้องโหวต (เลือกอย่างน้อย 2 เมนู)</button>{members.length !== 2 && <p className="text-xs text-[#956f58]">Decision Room ต้องมีสมาชิกในครัวเรือนครบ 2 คนก่อน</p>}
             </form>
             <div className="space-y-3">{rooms.map((room) => <div key={room.id} className="rounded-xl border border-[#eaded2] p-3"><div className="flex justify-between gap-2"><strong>{room.title}</strong><span className="text-xs text-[#756c64]">{room.status === "decided" ? `เลือกแล้ว: ${foodName(room.decided_food_id)}` : room.status}</span></div>{options.filter((o) => o.room_id===room.id).map((option) => { const yesVotes = votes.filter((v) => v.room_id===room.id && v.food_id===option.food_id && v.vote==="yes"); return <div key={option.food_id} className="mt-2 rounded-lg bg-[#fff9f2] p-2"><form action={vote} className="flex flex-wrap items-center justify-between gap-2 text-sm"><input type="hidden" name="room_id" value={room.id}/><span>{foodName(option.food_id)} · {yesVotes.length} / 2 คนเห็นด้วย</span><input type="hidden" name="food_id" value={option.food_id}/><div className="flex gap-1"><button name="vote" value="yes" disabled={room.status!=="open"} className="rounded-full bg-[#64866b] px-3 py-1 text-white disabled:opacity-40">ชอบ</button><button name="vote" value="no" disabled={room.status!=="open"} className="rounded-full bg-[#f2e7e1] px-3 py-1 disabled:opacity-40">ไม่ชอบ</button><button name="vote" value="maybe" disabled={room.status!=="open"} className="rounded-full bg-[#f2e7e1] px-3 py-1 disabled:opacity-40">เฉยๆ</button></div></form>{room.status==="open" && yesVotes.length===2 && <form action={finalizeRoom} className="mt-2"><input type="hidden" name="room_id" value={room.id}/><input type="hidden" name="food_id" value={option.food_id}/><button className="min-h-9 w-full rounded-full bg-[#e86f51] px-3 text-xs font-bold text-white">ยืนยันเมนูนี้ร่วมกัน</button></form>}</div> })}</div>)}{rooms.length===0 && <p className="text-sm text-[#756c64]">ยังไม่มีห้องตัดสินใจ · เมนูจะปรากฏเมื่อผ่านการตรวจสอบวัตถุดิบและสารก่อภูมิแพ้</p>}</div>
           </article>
