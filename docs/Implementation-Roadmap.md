@@ -15,8 +15,15 @@ The Product Definition and Design System remain the source of truth. The supplie
 ## Important implementation boundary
 This milestone is a client-side interaction prototype persisted in the current browser's localStorage. It is not yet multi-account, synchronized, or authoritative. The current demo food catalog and prices are sample content and must not be presented as verified menus or market prices. Restrictions and preference matching require server-side validation and normalized ingredient/allergen data before real use.
 
+## Completed in this branch
+- Email/password sign-up and sign-in through Supabase Auth.
+- Email confirmation route using token hashes.
+- Cookie-based session refresh for Next.js 15 middleware.
+- Account page and household creation with the database owner-bootstrap trigger.
+- Household invite prototype was reverted after Security Advisor flagged public SECURITY DEFINER RPCs; invitation flow remains deferred until it can be implemented without exposing privileged database functions.
+
 ## Next milestones
-1. Authentication and household invitations, with two-account RLS verification.
+1. Secure household invitation flow and two-account RLS verification.
 2. Seeded Thai food catalog with normalized ingredients, allergen links, dish categories, realistic source attribution, and moderation.
 3. Server-side deterministic recommendation engine with hard-exclusion enforcement and explicit matching modes.
 4. Persisted Decision Room with independent votes and mutual confirmation.
