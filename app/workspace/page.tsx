@@ -272,11 +272,15 @@ export default async function WorkspacePage() {
       const key = row.ingredient_id + ":" + (row.unit ?? "");
       stock.set(key, (stock.get(key) ?? 0) + Number(row.quantity));
     }
-    const itemsToInsert = [...grouped.entries()].flatMap(([key, item]) => {
-      if (item.quantity === null) return [{ ...item, quantity: null }];
+    const itemsToInsert: { ingredient_id: string; label: string; quantity: number | null; unit: string | null }[] = [];
+    for (const [key, item] of grouped.entries()) {
+      if (item.quantity === null) {
+        itemsToInsert.push({ ...item, quantity: null });
+        continue;
+      }
       const remaining = Math.max(0, item.quantity - (stock.get(key) ?? 0));
-      return remaining > 0 ? [{ ...item, quantity: remaining }] : [];
-    });
+      if (remaining > 0) itemsToInsert.push({ ...item, quantity: remaining });
+    }
     if (!itemsToInsert.length) redirect("/workspace?saved=inventory-covers-plan");
     const { data: list, error: listError } = await supabase.from("shopping_lists")
       .insert({ household_id: household.id, created_by: user.id, title: "ซื้อของสำหรับ " + planResult.data.title })

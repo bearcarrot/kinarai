@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, Modality } from "@google/genai";
 import { MessageCircle, Send, Square, Wifi, WifiOff } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; text: string };
@@ -25,7 +25,7 @@ export function AIAssistant() {
       const ai = new GoogleGenAI({ apiKey: data.token, httpOptions: { apiVersion: "v1alpha" } });
       const session = await ai.live.connect({
         model: data.model,
-        config: { responseModalities: ["TEXT"] },
+        config: { responseModalities: [Modality.TEXT] },
         callbacks: {
           onmessage: (message) => {
             const parts = message.serverContent?.modelTurn?.parts ?? [];

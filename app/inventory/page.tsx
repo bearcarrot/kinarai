@@ -13,7 +13,7 @@ async function context() {
  if(!household) redirect("/account"); return {supabase,user,household};
 }
 export default async function InventoryPage(){
- const {supabase,user,household}=await context();
+ const {supabase,household}=await context();
  const [itemsResult,ingredientsResult]=await Promise.all([
   supabase.from("household_inventory").select("id,label,quantity,unit,best_before").eq("household_id",household.id).order("best_before",{ascending:true,nullsFirst:false}).limit(200),
   supabase.from("ingredients").select("id,name").eq("is_active",true).order("name").limit(300)

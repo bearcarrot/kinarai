@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, Modality } from "@google/genai";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isVerifiedFoodEligible, type FoodSafetyFood, type FoodSafetyRestriction } from "@/lib/food-safety";
@@ -49,7 +49,7 @@ export async function POST() {
   const preferenceContext = preferenceRows.map((row) =>
     `- ${preferenceNames.get(row.food_id) ?? "เมนูที่ไม่พบ"}: ${row.preference} (สมาชิก ${row.user_id === user.id ? "ผู้ใช้ปัจจุบัน" : "อีกคน"})`,
   ).join("\n");
-  const restrictionContext = restrictions.map((item) => `- ${item.restriction_type}: ${item.value} (${item.severity ?? "strict"})`).join("\n");
+  const restrictionContext = restrictions.map((item) => `- ${item.restriction_type}: ${item.value} (${"strict"})`).join("\n");
   const systemInstruction = [
     "You are Kinrai, a concise Thai-language meal decision assistant for a two-person household.",
     "Help with meal ideas, comparing preferences, planning, and explaining choices. The application, not the AI, is authoritative for data writes and safety filtering.",
@@ -74,7 +74,7 @@ export async function POST() {
         liveConnectConstraints: {
           model: "models/gemini-3.8-live",
           config: {
-            responseModalities: ["TEXT"],
+            responseModalities: [Modality.TEXT],
             systemInstruction: { parts: [{ text: systemInstruction }] },
           },
         },
