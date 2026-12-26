@@ -31,13 +31,14 @@ export function SmartRandom({
   recentFoodIds?: string[];
 }) {
   const [budget, setBudget] = useState(200);
+  const [includeUnknownPrice, setIncludeUnknownPrice] = useState(false);
   const [history, setHistory] = useState<string[]>(recentFoodIds);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [feedbackPending, setFeedbackPending] = useState(false);
 
   const candidates = useMemo(
-    () => foods.filter((food) => food.estimatedPrice !== null && food.estimatedPrice <= budget),
+    () => foods.filter((food) => food.estimatedPrice === null ? includeUnknownPrice : food.estimatedPrice <= budget),
     [foods, budget],
   );
   const selected = candidates.find((food) => food.id === selectedId) ?? null;
@@ -83,7 +84,8 @@ export function SmartRandom({
               <p className="mt-1 text-sm text-[#81776c]">{selected.nameEn ?? selected.cuisine} · {selected.category}</p>
               <div className="mt-5 rounded-2xl bg-[#fff9f2] p-4">
                 <p className="text-xs text-[#81776c]">ราคาอ้างอิง</p>
-                <p className="mt-1 text-2xl font-extrabold">฿{selected.estimatedPrice?.toLocaleString("th-TH")}</p>
+                <p className="mt-1 text-2xl font-extrabold">{selected.estimatedPrice === null ? "ไม่ระบุราคา" : "฿" + selected.estimatedPrice.toLocaleString("th-TH")}</p>
+                {selected.estimatedPrice === null && <p className="mt-1 text-xs text-[#a34f38]">ไม่มีราคาอ้างอิง จึงยืนยันไม่ได้ว่าอยู่ในงบที่ตั้งไว้</p>}
               </div>
               <div className="mt-5">
                 <p className="text-sm font-bold">ส่วนผสมที่ตรวจสอบแล้ว</p>
@@ -115,6 +117,7 @@ export function SmartRandom({
           <h3 className="font-extrabold">ตั้งค่าการสุ่ม</h3>
           <div className="mt-4 flex items-center justify-between text-sm"><label htmlFor="smart-budget" className="font-semibold text-[#81776c]">งบต่อมื้อ</label><b>฿{budget}</b></div>
           <input id="smart-budget" type="range" min="40" max="1000" step="10" value={budget} onChange={(event) => setBudget(Number(event.target.value))} className="mt-3 w-full accent-[#e86f51]"/>
+          <label className="mt-3 flex items-start gap-2 text-xs leading-5 text-[#81776c]"><input type="checkbox" checked={includeUnknownPrice} onChange={(event) => setIncludeUnknownPrice(event.target.checked)} className="mt-1 accent-[#e86f51]"/> รวมเมนูที่ไม่มีราคาอ้างอิง (อาจเกินงบ)</label>
           <button onClick={roll} disabled={Boolean(blockedReason) || candidates.length === 0} className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#e86f51] text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"><Sparkles size={16}/> สุ่มเมนูที่เหมาะกับเรา</button>
           <button onClick={() => void sendFeedback("rerolled")} disabled={Boolean(blockedReason) || candidates.length === 0 || feedbackPending} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#eee5d9] text-sm font-bold disabled:opacity-40"><RefreshCw size={15}/> สุ่มอีกครั้ง</button>
         </div>
