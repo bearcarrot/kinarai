@@ -201,14 +201,14 @@ export default async function WorkspacePage() {
     const rawFoods = (foodsResult.data ?? []) as unknown as WorkspaceFood[];
     const preferences = preferencesResult.data ?? [];
     const neverIds = new Set(preferences.filter((row) => row.preference === "never").map((row) => row.food_id));
-    const candidates = rawFoods.filter((food) => !neverIds.has(food.id) && food.estimated_price !== null && isVerifiedFoodEligible(food, restrictions));
+    const candidates = rawFoods.filter((food) => !neverIds.has(food.id) && isVerifiedFoodEligible(food, restrictions));
     if (!candidates.length) redirect("/workspace?error=ยังไม่มีเมนูที่ผ่านการตรวจสอบและมีราคาอ้างอิงสำหรับสร้างแผน");
     const score = (foodId: string) => preferences.filter((row) => row.food_id === foodId)
       .reduce((sum, row) => sum + (row.preference === "love" ? 4 : row.preference === "like" ? 2 : row.preference === "dislike" ? -2 : 0), 0);
     const occupied = new Set((existingResult.data ?? []).map((meal) => meal.meal_date + ":" + meal.meal_type));
     const usedFoods = new Set((existingResult.data ?? []).map((meal) => meal.food_id).filter(Boolean) as string[]);
     const slots = ["breakfast", "lunch", "dinner"] as const;
-    const inserts: { household_id: string; plan_id: string; food_id: string; meal_date: string; meal_type: string; estimated_cost: number; created_by: string }[] = [];
+    const inserts: { household_id: string; plan_id: string; food_id: string; meal_date: string; meal_type: string; estimated_cost: number | null; created_by: string }[] = [];
     for (let day = 0; day < dayCount; day += 1) {
       const date = new Date(start.getTime() + day * 86400000).toISOString().slice(0, 10);
       for (const mealType of slots) {
@@ -220,7 +220,7 @@ export default async function WorkspacePage() {
         const chosen = best[Math.floor(Math.random() * best.length)];
         inserts.push({
           household_id: household.id, plan_id: planId, food_id: chosen.id, meal_date: date,
-          meal_type: mealType, estimated_cost: Number(chosen.estimated_price), created_by: user.id,
+          meal_type: mealType, estimated_cost: chosen.estimated_price === null ? null : Number(chosen.estimated_price), created_by: user.id,
         });
         usedFoods.add(chosen.id);
       }
