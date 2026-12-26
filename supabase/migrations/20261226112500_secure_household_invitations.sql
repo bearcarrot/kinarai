@@ -163,6 +163,13 @@ begin
     raise exception 'already_member' using errcode = '23505';
   end if;
 
+  if exists (
+    select 1 from public.household_members
+    where user_id = v_user_id
+  ) then
+    raise exception 'already_in_household' using errcode = '23505';
+  end if;
+
   select count(*) into v_member_count
   from public.household_members
   where household_id = v_invite.household_id;
