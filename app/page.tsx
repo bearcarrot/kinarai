@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { ArrowRight, Bell, CalendarDays, ChevronDown, Clock3, Compass, Heart, Leaf, MapPin, Plus, RefreshCw, Sparkles, Wallet } from "lucide-react";
+import { ArrowRight, Bell, CalendarDays, ChevronDown, Compass, Heart, Leaf, MapPin, Plus, RefreshCw, Sparkles, Wallet } from "lucide-react";
 
 const quickPicks = [
   { title: "อาหารตามสั่ง", detail: "เร็ว · เลือกได้หลากหลาย", image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=700&q=85", tag: "ยอดนิยม" },
