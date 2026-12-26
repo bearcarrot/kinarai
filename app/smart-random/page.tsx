@@ -106,7 +106,7 @@ export default async function SmartRandomPage() {
   }
 
   const eligibleFoods = unsupportedRestriction ? [] : rawFoods.flatMap((food) => {
-    if (!/^https?:\\/\\//i.test(food.source_url)) return [];
+    if (!(food.source_url.startsWith("https://") || food.source_url.startsWith("http://"))) return [];
     const ingredients = (food.food_ingredients ?? [])
       .map((link) => link.ingredients)
       .filter((ingredient): ingredient is NonNullable<IngredientLink["ingredients"]> => Boolean(ingredient));
