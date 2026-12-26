@@ -33,7 +33,7 @@ export async function createMealPlan(input: {
   if (!validId(input.householdId) || !validDate(input.startDate) || !validDate(input.endDate) ||
       input.endDate < input.startDate || !input.title.trim()) return { ok: false, error: "ข้อมูลแผนอาหารไม่ถูกต้อง" };
   const ctx = await householdContext(input.householdId);
-  if ("error" in ctx) return { ok: false, error: ctx.error };
+  if ("error" in ctx) return { ok: false, error: ctx.error ?? "ไม่สามารถตรวจสอบสิทธิ์ครัวเรือนได้" };
   const { data, error } = await ctx.supabase.from("meal_plans").insert({
     household_id: input.householdId, created_by: ctx.user.id,
     title: input.title.trim().slice(0, 100), start_date: input.startDate, end_date: input.endDate,
@@ -52,7 +52,7 @@ export async function addPlannedMeal(input: {
     return { ok: false, error: "ข้อมูลมื้ออาหารไม่ถูกต้อง" };
   }
   const ctx = await householdContext(input.householdId);
-  if ("error" in ctx) return { ok: false, error: ctx.error };
+  if ("error" in ctx) return { ok: false, error: ctx.error ?? "ไม่สามารถตรวจสอบสิทธิ์ครัวเรือนได้" };
   const { error } = await ctx.supabase.from("planned_meals").insert({
     household_id: input.householdId, plan_id: input.planId, food_id: input.foodId,
     meal_date: input.date, meal_type: input.mealType, estimated_cost: input.estimatedCost ?? null,
@@ -70,7 +70,7 @@ export async function createDecisionRoom(input: {
   const foodIds = [...new Set(input.foodIds)].filter(validId).slice(0, 12);
   if (!validId(input.householdId) || foodIds.length < 2) return { ok: false, error: "เลือกอย่างน้อย 2 เมนู" };
   const ctx = await householdContext(input.householdId);
-  if ("error" in ctx) return { ok: false, error: ctx.error };
+  if ("error" in ctx) return { ok: false, error: ctx.error ?? "ไม่สามารถตรวจสอบสิทธิ์ครัวเรือนได้" };
   const { data: room, error } = await ctx.supabase.from("decision_rooms").insert({
     household_id: input.householdId, created_by: ctx.user.id,
     title: (input.title?.trim() || "วันนี้กินอะไรดี?").slice(0, 100), mode: input.mode,
@@ -92,7 +92,7 @@ export async function castDecisionVote(input: {
 }): Promise<ActionResult> {
   if (![input.householdId, input.roomId, input.foodId].every(validId)) return { ok: false, error: "ข้อมูลโหวตไม่ถูกต้อง" };
   const ctx = await householdContext(input.householdId);
-  if ("error" in ctx) return { ok: false, error: ctx.error };
+  if ("error" in ctx) return { ok: false, error: ctx.error ?? "ไม่สามารถตรวจสอบสิทธิ์ครัวเรือนได้" };
   const { error } = await ctx.supabase.from("decision_votes").upsert({
     room_id: input.roomId, food_id: input.foodId, user_id: ctx.user.id, vote: input.vote,
     updated_at: new Date().toISOString(),
@@ -111,7 +111,7 @@ export async function createHouseholdBudget(input: {
     return { ok: false, error: "ข้อมูลงบประมาณไม่ถูกต้อง" };
   }
   const ctx = await householdContext(input.householdId);
-  if ("error" in ctx) return { ok: false, error: ctx.error };
+  if ("error" in ctx) return { ok: false, error: ctx.error ?? "ไม่สามารถตรวจสอบสิทธิ์ครัวเรือนได้" };
   const { data, error } = await ctx.supabase.from("household_budgets").insert({
     household_id: input.householdId, created_by: ctx.user.id, period_type: input.periodType,
     amount: input.amount, starts_on: input.startsOn, ends_on: input.endsOn,
@@ -127,7 +127,7 @@ export async function recordFoodExpense(input: {
   if (!validId(input.householdId) || !Number.isFinite(input.amount) || input.amount < 0 ||
       (input.foodId && !validId(input.foodId))) return { ok: false, error: "ข้อมูลค่าใช้จ่ายไม่ถูกต้อง" };
   const ctx = await householdContext(input.householdId);
-  if ("error" in ctx) return { ok: false, error: ctx.error };
+  if ("error" in ctx) return { ok: false, error: ctx.error ?? "ไม่สามารถตรวจสอบสิทธิ์ครัวเรือนได้" };
   const { error } = await ctx.supabase.from("food_expenses").insert({
     household_id: input.householdId, recorded_by: ctx.user.id, amount: input.amount,
     description: input.description?.trim().slice(0, 200) || null, food_id: input.foodId || null,
@@ -142,7 +142,7 @@ export async function createShoppingList(input: {
 }): Promise<ActionResult<{ id: string }>> {
   if (!validId(input.householdId)) return { ok: false, error: "ไม่พบครัวเรือน" };
   const ctx = await householdContext(input.householdId);
-  if ("error" in ctx) return { ok: false, error: ctx.error };
+  if ("error" in ctx) return { ok: false, error: ctx.error ?? "ไม่สามารถตรวจสอบสิทธิ์ครัวเรือนได้" };
   const { data, error } = await ctx.supabase.from("shopping_lists").insert({
     household_id: input.householdId, created_by: ctx.user.id,
     title: input.title?.trim().slice(0, 100) || "รายการซื้อของ",
@@ -160,7 +160,7 @@ export async function addShoppingItem(input: {
     return { ok: false, error: "ข้อมูลรายการซื้อของไม่ถูกต้อง" };
   }
   const ctx = await householdContext(input.householdId);
-  if ("error" in ctx) return { ok: false, error: ctx.error };
+  if ("error" in ctx) return { ok: false, error: ctx.error ?? "ไม่สามารถตรวจสอบสิทธิ์ครัวเรือนได้" };
   const { error } = await ctx.supabase.from("shopping_items").insert({
     list_id: input.listId, label: input.label.trim().slice(0, 120),
     quantity: input.quantity ?? null, unit: input.unit?.trim().slice(0, 24) || null, added_by: ctx.user.id,
@@ -175,7 +175,7 @@ export async function setShoppingItemChecked(input: {
 }): Promise<ActionResult> {
   if (!validId(input.householdId) || !validId(input.itemId)) return { ok: false, error: "ข้อมูลไม่ถูกต้อง" };
   const ctx = await householdContext(input.householdId);
-  if ("error" in ctx) return { ok: false, error: ctx.error };
+  if ("error" in ctx) return { ok: false, error: ctx.error ?? "ไม่สามารถตรวจสอบสิทธิ์ครัวเรือนได้" };
   const { data: item, error: findError } = await ctx.supabase.from("shopping_items")
     .select("id,list_id").eq("id", input.itemId).maybeSingle();
   if (findError || !item) return { ok: false, error: "ไม่พบรายการนี้" };
