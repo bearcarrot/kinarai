@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Kinrai — กินไรดี?",
+  title: "Kinrai — กินอะไรดี",
   description: "Less Thinking. More Eating. ผู้ช่วยตัดสินใจเรื่องอาหารสำหรับคุณและคนที่บ้าน",
   applicationName: "Kinrai",
 };
