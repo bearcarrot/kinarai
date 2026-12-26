@@ -171,7 +171,7 @@ export default async function WorkspacePage() {
       <div className="mx-auto max-w-6xl space-y-8">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div><Link href="/" className="text-sm text-[#b65b3f]">← Kinrai</Link><h1 className="mt-2 text-3xl font-bold">Household Workspace</h1><p className="text-sm text-[#756c64]">{household.name} · ข้อมูลซิงก์ผ่าน Supabase</p></div>
-          <Link href="/account" className="rounded-full border border-[#eaded2] bg-white px-4 py-2 text-sm">บัญชีและครัวเรือน</Link>
+          <div className="flex flex-wrap gap-2"><Link href="/preferences" className="rounded-full border border-[#eaded2] bg-white px-4 py-2 text-sm">ความชอบและข้อจำกัด</Link><Link href="/account" className="rounded-full border border-[#eaded2] bg-white px-4 py-2 text-sm">บัญชีและครัวเรือน</Link></div>
         </header>
 
         <section className="grid gap-3 sm:grid-cols-3">
