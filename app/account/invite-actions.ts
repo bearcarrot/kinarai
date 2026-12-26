@@ -23,6 +23,13 @@ export async function createHouseholdInvite(): Promise<InviteResult> {
     return { ok: false, error: "เฉพาะเจ้าของครัวเรือนเท่านั้นที่สร้างลิงก์เชิญได้" };
   }
 
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+  const forwardedProto = requestHeaders.get("x-forwarded-proto");
+  const protocol = forwardedProto?.split(",")[0]?.trim() || (host?.includes("localhost") ? "http" : "https");
+  const origin = host ? protocol + "://" + host : process.env.NEXT_PUBLIC_SITE_URL;
+  if (!origin) return { ok: false, error: "ไม่สามารถระบุ URL ของเว็บไซต์เพื่อสร้างลิงก์ได้" };
+
   const token = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
@@ -44,12 +51,5 @@ export async function createHouseholdInvite(): Promise<InviteResult> {
     return { ok: false, error: "สร้างลิงก์เชิญไม่สำเร็จ กรุณาลองใหม่" };
   }
 
-  const requestHeaders = await headers();
-  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
-  const forwardedProto = requestHeaders.get("x-forwarded-proto");
-  const protocol = forwardedProto?.split(",")[0]?.trim() || (host?.includes("localhost") ? "http" : "https");
-  const origin = host ? \`\${protocol}://\${host}\` : process.env.NEXT_PUBLIC_SITE_URL;
-  if (!origin) return { ok: false, error: "ไม่สามารถระบุ URL ของเว็บไซต์เพื่อสร้างลิงก์ได้" };
-
-  return { ok: true, link: new URL(\`/join/\${token}\`, origin).toString() };
+  return { ok: true, link: new URL("/join/" + token, origin).toString() };
 }
