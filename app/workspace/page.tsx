@@ -176,6 +176,109 @@ export default async function WorkspacePage() {
     redirect("/workspace?saved=vote");
   }
 
+  async function generatePlan(formData: FormData) {
+    "use server";
+    const { supabase, user, household } = await getHouseholdContext();
+    const planId = String(formData.get("plan_id") ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(planId)) redirect("/workspace?error=ไม่พบแผนอาหาร");
+    const [planResult, restrictionsResult, preferencesResult, existingResult, foodsResult] = await Promise.all([
+      supabase.from("meal_plans").select("id,start_date,end_date").eq("id", planId).eq("household_id", household.id).maybeSingle(),
+      supabase.from("food_restrictions").select("restriction_type,value").eq("household_id", household.id),
+      supabase.from("food_preferences").select("food_id,preference").eq("household_id", household.id),
+      supabase.from("planned_meals").select("meal_date,meal_type,food_id,status").eq("plan_id", planId).eq("household_id", household.id),
+      supabase.from("foods").select("id,is_active,data_status,source_url,verified_at,ingredients_verified,ingredients_verified_at,estimated_price,food_ingredients(ingredients(name,allergen_codes,dietary_tags))")
+        .eq("is_active", true).eq("data_status", "verified").eq("ingredients_verified", true)
+        .not("source_url", "is", null).not("verified_at", "is", null).not("ingredients_verified_at", "is", null).limit(200),
+    ]);
+    if (planResult.error || restrictionsResult.error || preferencesResult.error || existingResult.error || foodsResult.error || !planResult.data) {
+      redirect("/workspace?error=อ่านข้อมูลเพื่อสร้างแผนอาหารไม่สำเร็จ");
+    }
+    const start = new Date(planResult.data.start_date + "T00:00:00.000Z");
+    const end = new Date(planResult.data.end_date + "T00:00:00.000Z");
+    const dayCount = Math.floor((end.getTime() - start.getTime()) / 86400000) + 1;
+    if (dayCount < 1 || dayCount > 31) redirect("/workspace?error=สร้างแผนอัตโนมัติได้ครั้งละไม่เกิน 31 วัน");
+    const restrictions = (restrictionsResult.data ?? []) as FoodSafetyRestriction[];
+    const rawFoods = (foodsResult.data ?? []) as unknown as WorkspaceFood[];
+    const preferences = preferencesResult.data ?? [];
+    const neverIds = new Set(preferences.filter((row) => row.preference === "never").map((row) => row.food_id));
+    const candidates = rawFoods.filter((food) => !neverIds.has(food.id) && food.estimated_price !== null && isVerifiedFoodEligible(food, restrictions));
+    if (!candidates.length) redirect("/workspace?error=ยังไม่มีเมนูที่ผ่านการตรวจสอบและมีราคาอ้างอิงสำหรับสร้างแผน");
+    const score = (foodId: string) => preferences.filter((row) => row.food_id === foodId)
+      .reduce((sum, row) => sum + (row.preference === "love" ? 4 : row.preference === "like" ? 2 : row.preference === "dislike" ? -2 : 0), 0);
+    const occupied = new Set((existingResult.data ?? []).map((meal) => meal.meal_date + ":" + meal.meal_type));
+    const usedFoods = new Set((existingResult.data ?? []).map((meal) => meal.food_id).filter(Boolean) as string[]);
+    const slots = ["breakfast", "lunch", "dinner"] as const;
+    const inserts: { household_id: string; plan_id: string; food_id: string; meal_date: string; meal_type: string; estimated_cost: number; created_by: string }[] = [];
+    for (let day = 0; day < dayCount; day += 1) {
+      const date = new Date(start.getTime() + day * 86400000).toISOString().slice(0, 10);
+      for (const mealType of slots) {
+        if (occupied.has(date + ":" + mealType)) continue;
+        const fresh = candidates.filter((food) => !usedFoods.has(food.id));
+        const pool = fresh.length ? fresh : candidates;
+        const bestScore = Math.max(...pool.map((food) => score(food.id)));
+        const best = pool.filter((food) => score(food.id) === bestScore);
+        const chosen = best[Math.floor(Math.random() * best.length)];
+        inserts.push({
+          household_id: household.id, plan_id: planId, food_id: chosen.id, meal_date: date,
+          meal_type: mealType, estimated_cost: Number(chosen.estimated_price), created_by: user.id,
+        });
+        usedFoods.add(chosen.id);
+      }
+    }
+    if (!inserts.length) redirect("/workspace?saved=plan-already-filled");
+    const { error } = await supabase.from("planned_meals").insert(inserts);
+    if (error) redirect("/workspace?error=สร้างมื้ออาหารอัตโนมัติไม่สำเร็จ");
+    revalidatePath("/workspace");
+    redirect("/workspace?saved=generated");
+  }
+
+  async function createShoppingListFromPlan(formData: FormData) {
+    "use server";
+    const { supabase, user, household } = await getHouseholdContext();
+    const planId = String(formData.get("plan_id") ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(planId)) redirect("/workspace?error=ไม่พบแผนอาหาร");
+    const [planResult, mealsResult, restrictionsResult] = await Promise.all([
+      supabase.from("meal_plans").select("id,title").eq("id", planId).eq("household_id", household.id).maybeSingle(),
+      supabase.from("planned_meals").select("food_id").eq("plan_id", planId).eq("household_id", household.id).not("food_id", "is", null),
+      supabase.from("food_restrictions").select("restriction_type,value").eq("household_id", household.id),
+    ]);
+    const foodIds = [...new Set((mealsResult.data ?? []).map((meal) => meal.food_id).filter(Boolean) as string[])];
+    if (planResult.error || mealsResult.error || restrictionsResult.error || !planResult.data || !foodIds.length) {
+      redirect("/workspace?error=ไม่พบเมนูในแผนหรืออ่านข้อมูลไม่สำเร็จ");
+    }
+    const { data: rawFoods, error: foodsError } = await supabase.from("foods")
+      .select("id,is_active,data_status,source_url,verified_at,ingredients_verified,ingredients_verified_at,food_ingredients(ingredient_id,quantity,unit,is_optional,ingredients(name,allergen_codes,dietary_tags))")
+      .in("id", foodIds).eq("is_active", true).eq("data_status", "verified").eq("ingredients_verified", true);
+    const foodRows = (rawFoods ?? []) as unknown as (FoodSafetyFood & { id: string; food_ingredients: { ingredient_id: string; quantity: number | null; unit: string | null; is_optional: boolean; ingredients: { name: string; allergen_codes: string[]; dietary_tags: string[] } | null }[] })[];
+    const safeFoods = foodRows.filter((food) => isVerifiedFoodEligible(food, (restrictionsResult.data ?? []) as FoodSafetyRestriction[]));
+    if (foodsError || safeFoods.length !== foodIds.length) {
+      redirect("/workspace?error=มีเมนูในแผนที่ยังไม่ผ่านการตรวจสอบ จึงสร้างรายการซื้อของไม่ได้");
+    }
+    const grouped = new Map<string, { ingredient_id: string; label: string; quantity: number | null; unit: string | null }>();
+    for (const food of safeFoods) {
+      for (const link of food.food_ingredients ?? []) {
+        if (link.is_optional || !link.ingredients) continue;
+        const key = link.ingredient_id + ":" + (link.unit ?? "");
+        const existing = grouped.get(key);
+        if (!existing) grouped.set(key, { ingredient_id: link.ingredient_id, label: link.ingredients.name, quantity: link.quantity === null ? null : Number(link.quantity), unit: link.unit });
+        else existing.quantity = existing.quantity === null || link.quantity === null ? null : existing.quantity + Number(link.quantity);
+      }
+    }
+    const itemsToInsert = [...grouped.values()];
+    if (!itemsToInsert.length) redirect("/workspace?error=เมนูในแผนยังไม่มีรายการวัตถุดิบที่ใช้สร้าง Shopping List");
+    const { data: list, error: listError } = await supabase.from("shopping_lists")
+      .insert({ household_id: household.id, created_by: user.id, title: "ซื้อของสำหรับ " + planResult.data.title })
+      .select("id").single();
+    if (listError || !list) redirect("/workspace?error=สร้าง Shopping List ไม่สำเร็จ");
+    const { error: itemsError } = await supabase.from("shopping_items").insert(itemsToInsert.map((item) => ({
+      list_id: list.id, ingredient_id: item.ingredient_id, label: item.label,
+      quantity: item.quantity, unit: item.unit, added_by: user.id,
+    })));
+    if (itemsError) redirect("/workspace?error=สร้างรายการวัตถุดิบไม่สำเร็จ");
+    revalidatePath("/workspace");
+    redirect("/workspace?saved=shopping-list");
+  }
+
   async function finalizeRoom(formData: FormData) {
     "use server";
     const { supabase, household } = await getHouseholdContext();
@@ -309,7 +412,7 @@ export default async function WorkspacePage() {
               <div className="grid grid-cols-2 gap-2"><input type="date" name="start_date" required className="min-h-11 min-w-0 rounded-xl border border-[#eaded2] px-2 text-base"/><input type="date" name="end_date" required className="min-h-11 min-w-0 rounded-xl border border-[#eaded2] px-2 text-base"/></div>
               <button className="min-h-11 rounded-xl bg-[#e86f51] px-4 font-semibold text-white sm:col-span-2">สร้างแผนอาหาร</button>
             </form>
-            <div className="space-y-2">{plans.map((plan) => <div key={plan.id} className="rounded-xl bg-[#fff9f2] p-3"><div className="font-semibold">{plan.title}</div><div className="text-xs text-[#756c64]">{plan.start_date} – {plan.end_date} · {plan.status}</div><form action={addMealToPlan} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_1.2fr_auto]"><input type="hidden" name="plan_id" value={plan.id}/><input type="date" name="meal_date" required min={plan.start_date} max={plan.end_date} className="min-h-10 min-w-0 rounded-lg border border-[#eaded2] bg-white px-2 text-base"/><select name="meal_type" className="min-h-10 rounded-lg border border-[#eaded2] bg-white px-2 text-base"><option value="breakfast">เช้า</option><option value="lunch">กลางวัน</option><option value="dinner">เย็น</option><option value="snack">ของว่าง</option></select><select name="food_id" required disabled={foods.length===0} className="min-h-10 min-w-0 rounded-lg border border-[#eaded2] bg-white px-2 text-base">{foods.map((food) => <option key={food.id} value={food.id}>{food.name}</option>)}</select><button disabled={foods.length===0} className="min-h-10 rounded-lg bg-[#64866b] px-3 text-sm font-semibold text-white disabled:opacity-40">เพิ่มมื้อ</button></form>{foods.length===0 && <p className="mt-2 text-xs text-[#956f58]">ยังไม่มีเมนูที่ผ่านการตรวจสอบและตรงกับข้อจำกัดอาหาร</p>}</div>)}{meals.map((meal) => <div key={meal.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0e7df] py-2 text-sm"><span>{meal.meal_date} · {meal.meal_type} · {foodName(meal.food_id)} · {meal.status}</span><div className="flex items-center gap-2"><span>{meal.estimated_cost ? money.format(Number(meal.estimated_cost)) : "—"}</span><form action={setMealStatus} className="flex gap-1"><input type="hidden" name="meal_id" value={meal.id}/><button name="status" value={meal.status === "locked" ? "proposed" : "locked"} className="rounded-full border border-[#eaded2] bg-white px-2 py-1 text-xs">{meal.status === "locked" ? "ปลดล็อก" : "ล็อกมื้อ"}</button><button name="status" value="cooked" className="rounded-full bg-[#e9efe4] px-2 py-1 text-xs text-[#526b53]">กินแล้ว</button></form></div></div>)}{plans.length===0 && meals.length===0 && <p className="text-sm text-[#756c64]">ยังไม่มีแผนอาหาร</p>}</div>
+            <div className="space-y-2">{plans.map((plan) => <div key={plan.id} className="rounded-xl bg-[#fff9f2] p-3"><div className="font-semibold">{plan.title}</div><div className="text-xs text-[#756c64]">{plan.start_date} – {plan.end_date} · {plan.status}</div><div className="mt-2 flex flex-wrap gap-2"><form action={generatePlan}><input type="hidden" name="plan_id" value={plan.id}/><button className="min-h-9 rounded-full bg-[#e9efe4] px-3 text-xs font-bold text-[#526b53]">เติมมื้ออัตโนมัติ (คงมื้อเดิม)</button></form><form action={createShoppingListFromPlan}><input type="hidden" name="plan_id" value={plan.id}/><button className="min-h-9 rounded-full border border-[#eaded2] bg-white px-3 text-xs font-bold">สร้าง Shopping List จากแผน</button></form></div><form action={addMealToPlan} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_1.2fr_auto]"><input type="hidden" name="plan_id" value={plan.id}/><input type="date" name="meal_date" required min={plan.start_date} max={plan.end_date} className="min-h-10 min-w-0 rounded-lg border border-[#eaded2] bg-white px-2 text-base"/><select name="meal_type" className="min-h-10 rounded-lg border border-[#eaded2] bg-white px-2 text-base"><option value="breakfast">เช้า</option><option value="lunch">กลางวัน</option><option value="dinner">เย็น</option><option value="snack">ของว่าง</option></select><select name="food_id" required disabled={foods.length===0} className="min-h-10 min-w-0 rounded-lg border border-[#eaded2] bg-white px-2 text-base">{foods.map((food) => <option key={food.id} value={food.id}>{food.name}</option>)}</select><button disabled={foods.length===0} className="min-h-10 rounded-lg bg-[#64866b] px-3 text-sm font-semibold text-white disabled:opacity-40">เพิ่มมื้อ</button></form>{foods.length===0 && <p className="mt-2 text-xs text-[#956f58]">ยังไม่มีเมนูที่ผ่านการตรวจสอบและตรงกับข้อจำกัดอาหาร</p>}</div>)}{meals.map((meal) => <div key={meal.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0e7df] py-2 text-sm"><span>{meal.meal_date} · {meal.meal_type} · {foodName(meal.food_id)} · {meal.status}</span><div className="flex items-center gap-2"><span>{meal.estimated_cost ? money.format(Number(meal.estimated_cost)) : "—"}</span><form action={setMealStatus} className="flex gap-1"><input type="hidden" name="meal_id" value={meal.id}/><button name="status" value={meal.status === "locked" ? "proposed" : "locked"} className="rounded-full border border-[#eaded2] bg-white px-2 py-1 text-xs">{meal.status === "locked" ? "ปลดล็อก" : "ล็อกมื้อ"}</button><button name="status" value="cooked" className="rounded-full bg-[#e9efe4] px-2 py-1 text-xs text-[#526b53]">กินแล้ว</button></form></div></div>)}{plans.length===0 && meals.length===0 && <p className="text-sm text-[#756c64]">ยังไม่มีแผนอาหาร</p>}</div>
           </article>
 
           <article className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
