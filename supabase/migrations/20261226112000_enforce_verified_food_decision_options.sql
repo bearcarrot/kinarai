@@ -113,6 +113,14 @@ with check (
           join public.ingredients i on i.id = fi.ingredient_id and i.is_active
           cross join lateral unnest(i.allergen_codes) as allergen_codes(code)
           where fi.food_id = decision_room_options.food_id
+            and public.canonical_allergen_code(allergen_codes.code) is null
+        )
+        or exists (
+          select 1
+          from public.food_ingredients fi
+          join public.ingredients i on i.id = fi.ingredient_id and i.is_active
+          cross join lateral unnest(i.allergen_codes) as allergen_codes(code)
+          where fi.food_id = decision_room_options.food_id
             and public.canonical_allergen_code(allergen_codes.code)
               = public.canonical_allergen_code(fr.value)
         )

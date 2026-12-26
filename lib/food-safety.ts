@@ -37,6 +37,8 @@ export function isVerifiedFoodEligible(food: FoodSafetyFood, restrictions: FoodS
   return links.every((link) => {
     const ingredient = link.ingredients;
     if (!ingredient) return false;
-    return !(ingredient.allergen_codes ?? []).some((code) => allergyCodes.has(canonicalAllergen(code) ?? code.trim().toLowerCase()));
+    const codes = ingredient.allergen_codes ?? [];
+    if (allergyCodes.size > 0 && codes.some((code) => !canonicalAllergen(code))) return false;
+    return !codes.some((code) => allergyCodes.has(canonicalAllergen(code) ?? code.trim().toLowerCase()));
   });
 }

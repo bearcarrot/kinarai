@@ -71,7 +71,7 @@ export default async function SmartRandomPage() {
     preferenceScore.set(preference.food_id, (preferenceScore.get(preference.food_id) ?? 0) + score);
   }
 
-  const eligibleFoods = rawFoods.filter((food) => isVerifiedFoodEligible(food, restrictions)).flatMap((food) => {
+  const eligibleFoods = restrictionsResult.error || foodsResult.error ? [] : rawFoods.filter((food) => isVerifiedFoodEligible(food, restrictions)).flatMap((food) => {
     const ingredients = (food.food_ingredients ?? []).map((link) => link.ingredients).filter(Boolean);
     if (neverFoods.has(food.id)) return [];
     return [{
