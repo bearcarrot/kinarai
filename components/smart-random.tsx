@@ -1,5 +1,6 @@
-import { RadixSelect } from "@/components/ui/radix-select";
 "use client";
+
+import { RadixSelect } from "@/components/ui/radix-select";
 
 import { useMemo, useState } from "react";
 import { ArrowRight, ChefHat, ExternalLink, LoaderCircle, RefreshCw, Sparkles } from "lucide-react";
