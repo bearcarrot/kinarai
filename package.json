@@ -1,5 +1,5 @@
 {
-  "name": "kinrai",
+  "name": "kinaraid",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -15,7 +15,11 @@
     "lucide-react": "^0.468.0",
     "next": "^15.5.9",
     "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "react-dom": "^19.1.1",
+    "@google/genai": "^2.17.1",
+    "@radix-ui/react-select": "2.2.6",
+    "@radix-ui/react-popover": "1.1.15",
+    "cmdk": "1.1.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.13",

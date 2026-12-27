@@ -1,4 +1,4 @@
-# Kinrai Design System
+# Kinaraid Design System
 
 ## Direction
 Warm, fresh, appetizing, friendly, and quietly premium. Avoid a dark developer-tool aesthetic. Food photography should feel natural, abundant, and editorial rather than like generic stock UI.
@@ -33,3 +33,21 @@ Target WCAG 2.2 AA contrast, visible focus states, keyboard navigation, reduced-
 
 ## Governance
 This file is the single source of truth for visual tokens and component behavior. Update it before introducing a new recurring visual pattern.
+
+## Mobile interaction rules
+- Keep one primary task visible at a time on long workspaces; use in-page section navigation rather than stacking every workflow vertically.
+- Keep the current section in the URL so refresh, sharing, and browser Back preserve context.
+- Use horizontally scrollable, labeled section navigation when tabs do not fit; do not shrink touch targets to fit.
+- Keep the primary action visible while optional filters are collapsed in a disclosure.
+- Avoid nested scroll containers; the document remains the main scroll surface.
+- Add bottom safe-area padding wherever a fixed bottom action or navigation is present.
+- Preserve user-entered data when moving between sections or changing layout.
+
+## Quality gate (Pro Max)
+- One clear page title and one dominant primary action per task.
+- Consistent control height, spacing, radius, focus, disabled, loading, and error states.
+- Keyboard focus must be visible; all interactive controls need an accessible name.
+- Respect reduced-motion preferences and never communicate state by color alone.
+- Mobile content must not cause horizontal page overflow at 320px; forms must shrink without clipping.
+- Prefer progressive disclosure over hiding core actions; keep advanced controls optional.
+- No new dependency or network request solely for decorative UI.
