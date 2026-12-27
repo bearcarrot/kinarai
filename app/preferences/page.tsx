@@ -16,14 +16,23 @@ async function context() {
   return { supabase, user, household };
 }
 
-export default async function PreferencesPage() {
+export default async function PreferencesPage({ searchParams }: { searchParams: Promise<{ q?: string; page?: string }> }) {
+  const params = await searchParams;
+  const query = (params.q ?? "").trim().slice(0, 80);
+  const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
+  const pageSize = 30;
   const { supabase, user, household } = await context();
+  let foodsQuery = supabase.from("foods").select("id,name,category", { count: "exact" }).eq("is_active", true).order("name");
+  if (query) foodsQuery = foodsQuery.ilike("name", `%${query}%`);
+  foodsQuery = foodsQuery.range((page - 1) * pageSize, page * pageSize - 1);
   const [foodsResult, prefsResult, restrictionsResult] = await Promise.all([
-    supabase.from("foods").select("id,name,category").eq("is_active", true).order("name").limit(150),
+    foodsQuery,
     supabase.from("food_preferences").select("food_id,preference").eq("household_id", household.id).eq("user_id", user.id),
     supabase.from("food_restrictions").select("id,restriction_type,value,severity").eq("household_id", household.id).eq("user_id", user.id).order("created_at"),
   ]);
   const foods = foodsResult.data ?? [];
+  const totalFoods = foodsResult.count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalFoods / pageSize));
   const prefs = prefsResult.data ?? [];
   const restrictions = restrictionsResult.data ?? [];
 
@@ -73,14 +82,25 @@ export default async function PreferencesPage() {
       <header><Link href="/workspace" className="text-sm text-[#b65b3f]">← Household Workspace</Link><h1 className="mt-2 text-3xl font-bold">Food Preferences</h1><p className="mt-1 text-sm text-[#756c64]">{household.name} · จัดการความชอบและข้อจำกัดอาหารของบัญชีนี้</p></header>
       <section className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
         <h2 className="text-xl font-bold">ความชอบอาหาร</h2><p className="mt-1 text-sm text-[#756c64]">ข้อมูลนี้บันทึกแยกตามสมาชิก ไม่เปลี่ยนความชอบของอีกคน</p>
+        <form method="get" className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <input type="search" name="q" defaultValue={query} maxLength={80} placeholder="ค้นหาชื่อเมนู..." aria-label="ค้นหาชื่อเมนู" className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#eaded2] bg-white px-3 text-base"/>
+          <button className="min-h-11 rounded-xl bg-[#64866b] px-5 text-sm font-bold text-white">ค้นหาเมนู</button>
+          {query && <Link href="/preferences" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#eaded2] px-4 text-sm font-semibold">ล้างคำค้น</Link>}
+        </form>
+        <p className="mt-3 text-xs text-[#81776c]">แสดง {foods.length} จาก {totalFoods} เมนู · หน้า {page} / {totalPages}</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {foods.map((food) => <form action={savePreference} key={food.id} className="flex min-w-0 items-center gap-2 rounded-xl bg-[#fff9f2] p-3">
             <input type="hidden" name="food_id" value={food.id}/><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{food.name}</p><p className="text-xs text-[#92877f]">{food.category}</p></div>
-            <select name="preference" defaultValue={prefs.find((p) => p.food_id===food.id)?.preference ?? "neutral"} aria-label={`ความชอบ ${food.name}`} className="min-h-10 max-w-32 rounded-lg border border-[#eaded2] bg-white px-2 text-base">{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
-            <button className="min-h-10 rounded-lg bg-[#e86f51] px-3 text-xs font-bold text-white">บันทึก</button>
+            <select name="preference" defaultValue={prefs.find((p) => p.food_id===food.id)?.preference ?? "neutral"} aria-label={`ความชอบ ${food.name}`} className="min-h-11 max-w-32 rounded-lg border border-[#eaded2] bg-white px-2 text-base">{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
+            <button className="min-h-11 rounded-lg bg-[#e86f51] px-3 text-xs font-bold text-white">บันทึก</button>
           </form>)}
         </div>
-        {foods.length===0 && <p className="mt-4 text-sm text-[#756c64]">ยังไม่มีรายการอาหารในฐานข้อมูล</p>}
+        {foods.length===0 && <p className="mt-4 rounded-xl bg-[#fff9f2] p-4 text-sm text-[#756c64]">{query ? "ไม่พบเมนูที่ตรงกับคำค้น" : "ยังไม่มีรายการอาหารในฐานข้อมูล"}</p>}
+        {totalPages > 1 && <nav aria-label="แบ่งหน้ารายการอาหาร" className="mt-5 flex items-center justify-between gap-3 border-t border-[#eee5d9] pt-4">
+          {page > 1 ? <Link href={`/preferences?q=${encodeURIComponent(query)}&page=${page - 1}`} className="inline-flex min-h-11 items-center rounded-full border border-[#eaded2] px-4 text-sm font-semibold">หน้าก่อน</Link> : <span/>}
+          <span className="text-xs text-[#81776c]">{page} / {totalPages}</span>
+          {page < totalPages ? <Link href={`/preferences?q=${encodeURIComponent(query)}&page=${page + 1}`} className="inline-flex min-h-11 items-center rounded-full border border-[#eaded2] px-4 text-sm font-semibold">หน้าถัดไป</Link> : <span/>}
+        </nav>}
       </section>
       <section className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
         <h2 className="text-xl font-bold">Allergies & Dietary Restrictions</h2>
