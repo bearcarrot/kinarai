@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { AIAssistant } from "@/components/ai-assistant";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 export const dynamic = "force-dynamic";
 export default async function AssistantPage(){
- const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
+ const supabase=await createClient();const user = await getCurrentUser(supabase);if(!user)redirect("/login");
  const {data:membership}=await supabase.from("household_members").select("household_id").eq("user_id",user.id).limit(1).maybeSingle();
  if(!membership)redirect("/account?message=กรุณาสร้างครัวเรือนก่อน");
  const {data:household}=await supabase.from("households").select("name").eq("id",membership.household_id).maybeSingle();

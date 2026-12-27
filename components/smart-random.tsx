@@ -1,3 +1,4 @@
+import { RadixSelect } from "@/components/ui/radix-select";
 "use client";
 
 import { useMemo, useState } from "react";
@@ -135,15 +136,11 @@ export function SmartRandom({
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#675c52] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c55b42]">ตัวกรองและงบประมาณ <span aria-hidden="true">⌄</span></summary>
             <div className="mt-3">
           <label className="mt-4 block text-sm font-semibold text-[#81776c]" htmlFor="food-category">ประเภทอาหาร</label>
-          <select id="food-category" value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-[#eaded2] bg-white px-3 text-sm"><option value="all">ทุกประเภท</option>{categories.map((value) => <option key={value} value={value}>{value}</option>)}</select>
+          <RadixSelect ariaLabel="ประเภทอาหาร" value={selectedCategory} onValueChange={setSelectedCategory} className="mt-2 min-h-11 w-full rounded-xl border border-[#eaded2] bg-white px-3 text-sm" options={[{value:"all",label:"ทุกประเภท"},...categories.map(value=>({value,label:value}))]}/>
           <label className="mt-3 block text-sm font-semibold text-[#81776c]" htmlFor="food-cuisine">สไตล์อาหาร</label>
-          <select id="food-cuisine" value={selectedCuisine} onChange={(event) => setSelectedCuisine(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-[#eaded2] bg-white px-3 text-sm"><option value="all">ทุกสไตล์</option>{cuisines.map((value) => <option key={value} value={value}>{value}</option>)}</select>
+          <RadixSelect ariaLabel="สไตล์อาหาร" value={selectedCuisine} onValueChange={setSelectedCuisine} className="mt-2 min-h-11 w-full rounded-xl border border-[#eaded2] bg-white px-3 text-sm" options={[{value:"all",label:"ทุกสไตล์"},...cuisines.map(value=>({value,label:value}))]}/>
           <label className="mt-4 block text-sm font-semibold text-[#81776c]" htmlFor="match-mode">โหมดจับคู่ความชอบ</label>
-          <select id="match-mode" value={matchMode} onChange={(event) => setMatchMode(event.target.value as typeof matchMode)} className="mt-2 min-h-11 w-full rounded-xl border border-[#eaded2] bg-white px-3 text-sm">
-            <option value="both_must_like">ทั้งคู่ต้องชอบ</option>
-            <option value="flexible">ยืดหยุ่น (อนุญาตเฉยๆ)</option>
-            <option value="weighted_score">ถ่วงน้ำหนักตามความชอบ</option>
-          </select>
+          <RadixSelect ariaLabel="วิธีจับคู่ความชอบ" value={matchMode} onValueChange={value=>setMatchMode(value as typeof matchMode)} className="mt-2 min-h-11 w-full rounded-xl border border-[#eaded2] bg-white px-3 text-sm" options={[{value:"both_must_like",label:"ทั้งคู่ต้องชอบ"},{value:"flexible",label:"ยืดหยุ่น (อนุญาตเฉยๆ)"},{value:"weighted_score",label:"ถ่วงน้ำหนักตามความชอบ"}]}/>
           <div className="mt-4 flex items-center justify-between text-sm"><label htmlFor="smart-budget" className="font-semibold text-[#81776c]">งบต่อมื้อ</label><b>฿{budget}</b></div>
           <input id="smart-budget" type="range" min="40" max="1000" step="10" value={budget} onChange={(event) => setBudget(Number(event.target.value))} className="mt-3 w-full accent-[#e86f51]"/>
           <label className="mt-3 flex items-start gap-2 text-xs leading-5 text-[#81776c]"><input type="checkbox" checked={includeUnknownPrice} onChange={(event) => setIncludeUnknownPrice(event.target.checked)} className="mt-1 accent-[#e86f51]"/> รวมเมนูที่ไม่มีราคาอ้างอิง (อาจเกินงบ)</label>

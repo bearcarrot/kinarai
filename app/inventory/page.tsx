@@ -1,11 +1,13 @@
+import { RadixSelect } from "@/components/ui/radix-select";
+import { Combobox } from "@/components/ui/combobox";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { ArrowLeft, Package, Plus, Trash2 } from "lucide-react";
 export const dynamic = "force-dynamic";
 async function context() {
- const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser();
+ const supabase=await createClient(); const user = await getCurrentUser(supabase);
  if(!user) redirect("/login");
  const {data:membership}=await supabase.from("household_members").select("household_id").eq("user_id",user.id).limit(1).maybeSingle();
  if(!membership) redirect("/account?message=กรุณาสร้างครัวเรือนก่อน");
@@ -57,7 +59,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   <header><Link href="/workspace" className="inline-flex items-center gap-2 text-sm font-semibold text-[#b65b3f]"><ArrowLeft size={16}/> กลับ Workspace</Link><p className="mt-5 text-xs font-bold tracking-[.16em] text-[#c17c61]">HOUSEHOLD INVENTORY</p><h1 className="mt-2 text-3xl font-extrabold">วัตถุดิบในบ้าน</h1><p className="mt-1 text-sm text-[#81776c]">{household.name} · แชร์สต็อกระหว่างสมาชิกทั้งสองคน</p></header>
   {params.error&&<p role="alert" className="rounded-xl bg-[#fff0e8] p-3 text-sm text-[#a34f38]">{params.error}</p>}{savedMessage&&<p role="status" className="rounded-xl bg-[#e9efe4] p-3 text-sm text-[#526b53]">{savedMessage}</p>}
   <section className="rounded-2xl border border-[#eee5d9] bg-white p-5"><h2 className="flex items-center gap-2 text-lg font-extrabold"><Plus size={18}/> เพิ่มวัตถุดิบ</h2><form action={addItem} className="mt-4 grid gap-3 sm:grid-cols-2">
-   <label className="text-sm font-semibold">เลือกวัตถุดิบ<select name="ingredient_id" defaultValue="" className="mt-1 min-h-11 w-full rounded-xl border border-[#eaded2] bg-white px-3 text-base"><option value="">ไม่เลือก / กรอกเอง</option>{ingredients.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label>
+   <label className="text-sm font-semibold">เลือกวัตถุดิบ<Combobox name="ingredient_id" defaultValue="" placeholder="ไม่เลือก / กรอกเอง" searchPlaceholder="ค้นหาวัตถุดิบ…" options={ingredients.map(i=>({value:i.id,label:i.name}))} className="mt-1 min-h-11 w-full rounded-xl border border-[#eaded2] bg-white px-3 text-base"/></label>
    <label className="text-sm font-semibold">ชื่อ (กรณีกรอกเอง)<input name="label" maxLength={120} className="mt-1 min-h-11 w-full rounded-xl border border-[#eaded2] px-3 text-base" placeholder="เช่น ผักสด"/></label>
    <label className="text-sm font-semibold">จำนวน<input name="quantity" type="number" min="0" step="0.01" required defaultValue="1" className="mt-1 min-h-11 w-full rounded-xl border border-[#eaded2] px-3 text-base"/></label>
    <label className="text-sm font-semibold">หน่วย<input name="unit" maxLength={24} className="mt-1 min-h-11 w-full rounded-xl border border-[#eaded2] px-3 text-base" placeholder="กรัม, ชิ้น, ขวด"/></label>

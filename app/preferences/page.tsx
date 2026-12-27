@@ -1,11 +1,13 @@
+import { RadixSelect } from "@/components/ui/radix-select";
+import { Combobox } from "@/components/ui/combobox";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/server";
 
 async function context() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser(supabase);
   if (!user) redirect("/login");
   const { data: membership } = await supabase.from("household_members")
     .select("household_id").eq("user_id", user.id).limit(1).maybeSingle();
@@ -91,7 +93,7 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {foods.map((food) => <form action={savePreference} key={food.id} className="flex min-w-0 items-center gap-2 rounded-xl bg-[#fff9f2] p-3">
             <input type="hidden" name="food_id" value={food.id}/><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{food.name}</p><p className="text-xs text-[#92877f]">{food.category}</p></div>
-            <select name="preference" defaultValue={prefs.find((p) => p.food_id===food.id)?.preference ?? "neutral"} aria-label={`ความชอบ ${food.name}`} className="min-h-11 max-w-32 rounded-lg border border-[#eaded2] bg-white px-2 text-base">{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
+            <RadixSelect name="preference" defaultValue={prefs.find(p=>p.food_id===food.id)?.preference??"neutral"} ariaLabel={`ความชอบ ${food.name}`} className="min-h-11 max-w-32 rounded-lg border border-[#eaded2] bg-white px-2 text-base" options={Object.entries(labels).map(([value,label])=>({value,label}))}/>
             <button className="min-h-11 rounded-lg bg-[#e86f51] px-3 text-xs font-bold text-white">บันทึก</button>
           </form>)}
         </div>
@@ -106,9 +108,9 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
         <h2 className="text-xl font-bold">Allergies & Dietary Restrictions</h2>
         <p className="mt-1 text-sm text-[#756c64]">เพิ่มอาการแพ้และข้อจำกัดของคุณแยกจากความไม่ชอบอาหาร</p>
         <form action={addRestriction} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
-          <select name="restriction_type" className="min-h-11 rounded-xl border border-[#eaded2] px-3 text-base"><option value="allergy">แพ้อาหาร</option><option value="dietary">ข้อจำกัดอาหาร</option></select>
+          <RadixSelect name="restriction_type" className="min-h-11 rounded-xl border border-[#eaded2] px-3 text-base" options={[{value:"allergy",label:"แพ้อาหาร"},{value:"dietary",label:"ข้อจำกัดอาหาร"}]}/>
           <input name="value" required maxLength={100} placeholder="เช่น ถั่วลิสง / มังสวิรัติ" className="min-h-11 min-w-0 rounded-xl border border-[#eaded2] px-3 text-base"/>
-          <select name="severity" className="min-h-11 rounded-xl border border-[#eaded2] px-3 text-base"><option value="strict">เคร่งครัด / ห้ามมี</option><option value="moderate">หลีกเลี่ยง</option><option value="preference">ความต้องการ</option></select>
+          <RadixSelect name="severity" className="min-h-11 rounded-xl border border-[#eaded2] px-3 text-base" options={[{value:"strict",label:"เคร่งครัด / ห้ามมี"},{value:"moderate",label:"หลีกเลี่ยง"},{value:"preference",label:"ความต้องการ"}]}/>
           <button className="min-h-11 rounded-xl bg-[#64866b] px-4 font-bold text-white">เพิ่ม</button>
         </form>
         <div className="mt-5 space-y-2">{restrictions.map((restriction) => <div key={restriction.id} className="flex items-center justify-between gap-3 rounded-xl bg-[#fff9f2] p-3"><div><p className="font-semibold">{restriction.value}</p><p className="text-xs text-[#756c64]">{restriction.restriction_type==="allergy"?"แพ้อาหาร":"ข้อจำกัดอาหาร"} · {restriction.severity==="strict"?"ห้ามมี":restriction.severity==="moderate"?"หลีกเลี่ยง":"ความต้องการ"}</p></div><form action={removeRestriction}><input type="hidden" name="id" value={restriction.id}/><button className="min-h-10 rounded-lg border border-[#eaded2] bg-white px-3 text-sm">ลบ</button></form></div>)}{restrictions.length===0 && <p className="text-sm text-[#756c64]">ยังไม่มีข้อจำกัดที่บันทึกไว้</p>}</div>

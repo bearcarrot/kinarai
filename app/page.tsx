@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { ArrowRight, CalendarDays, ChefHat, Compass, Heart, MapPin, MessageCircle, Package, ShieldCheck, Wallet } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +9,7 @@ const secondaryLink = "inline-flex min-h-12 items-center justify-center gap-2 ro
 
 export default async function HomePage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser(supabase);
 
   if (!user) {
     return (

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { SmartRandom } from "@/components/smart-random";
 import { getRestrictionBlockReason, isVerifiedFoodEligible, type FoodSafetyFood, type FoodSafetyRestriction } from "@/lib/food-safety";
 
@@ -31,7 +31,7 @@ type FoodRow = FoodSafetyFood & {
 
 export default async function SmartRandomPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser(supabase);
   if (!user) redirect("/login");
 
   const { data: membership } = await supabase.from("household_members")

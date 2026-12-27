@@ -1,4 +1,5 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 
 export async function createClient() {
@@ -20,4 +21,12 @@ export async function createClient() {
       },
     },
   });
+}
+
+
+/** Verify the session JWT locally rather than making an Auth network request on each render. */
+export async function getCurrentUser(supabase: SupabaseClient) {
+ const {data:{claims},error}=await supabase.auth.getClaims();
+ if(error||typeof claims?.sub!=="string") return null;
+ return {id:claims.sub,email:typeof claims.email==="string"?claims.email:null};
 }
