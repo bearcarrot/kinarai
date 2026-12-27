@@ -16,7 +16,14 @@ button, a { -webkit-tap-highlight-color: transparent; }
     font-size: 16px !important;
   }
 }
-button { cursor: pointer; }
+button { cursor: pointer; transition: transform 140ms ease, opacity 140ms ease, background-color 140ms ease, border-color 140ms ease; }
+a { transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease; }
+button:active:not(:disabled), a:active { transform: scale(0.98); }
+button:disabled { cursor: not-allowed; }
+.skeleton-shimmer { position: relative; overflow: hidden; }
+.skeleton-shimmer::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.72), transparent); animation: skeleton-shimmer 1.35s ease-in-out infinite; }
+@keyframes skeleton-shimmer { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .skeleton-shimmer::after { animation: none; } }
 ::selection { background: #f7d8c8; color: #27231f; }
 
 /* Accessible keyboard focus and reduced-motion support. */
