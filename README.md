@@ -1,8 +1,8 @@
-# KINARAI
+# KINARAIDD
 
 **Less Thinking. More Eating.**
 
-Kinarai is a shared food decision assistant for households. It helps members remember food preferences, decide together, plan meals, manage budgets, and discover places to eat.
+Kinaraid is a shared food decision assistant for households. It helps members remember food preferences, decide together, plan meals, manage budgets, and discover places to eat.
 
 ## Stack
 - Next.js App Router + TypeScript
@@ -15,7 +15,7 @@ Kinarai is a shared food decision assistant for households. It helps members rem
 2. Copy `.env.example` to `.env.local` and fill in the Supabase URL and publishable key.
 3. Run `npm install` then `npm run dev`.
 
-The current branch establishes the responsive product foundation. Supabase-backed features will be enabled after the Kinarai Supabase project is selected and configured.
+The current branch establishes the responsive product foundation. Supabase-backed features will be enabled after the Kinaraid Supabase project is selected and configured.
 
 ## Project docs
 - [Product](docs/Product.md)

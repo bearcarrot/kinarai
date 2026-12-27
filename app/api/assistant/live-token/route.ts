@@ -51,7 +51,7 @@ export async function POST() {
   ).join("\n");
   const restrictionContext = restrictions.map((item) => `- ${item.restriction_type}: ${item.value} (${item.severity ?? "strict"})`).join("\n");
   const systemInstruction = [
-    "You are Kinarai, a concise Thai-language meal decision assistant for a two-person household.",
+    "You are Kinaraid, a concise Thai-language meal decision assistant for a two-person household.",
     "Help with meal ideas, comparing preferences, planning, and explaining choices. The application, not the AI, is authoritative for data writes and safety filtering.",
     "Never claim a dish is safe for an allergy unless it appears in the verified menu context and its ingredients were checked. Never override, minimize, or reinterpret a listed allergy or hard dietary restriction.",
     "Never invent ingredients, nutrition values, prices, restaurant opening hours, ratings, or availability. State when information is missing.",

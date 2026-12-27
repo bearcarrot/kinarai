@@ -19,7 +19,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   return (
     <main className="min-h-screen bg-[#fff9f2] px-4 py-10 text-[#27231f]">
       <div className="mx-auto max-w-2xl">
-        <Link href="/" className="text-sm font-bold text-[#c55b42]">← Kinarai</Link>
+        <Link href="/" className="text-sm font-bold text-[#c55b42]">← Kinaraid</Link>
         <section className="mt-6 rounded-[28px] border border-[#eee5d9] bg-white p-7 sm:p-9">
           <p className="text-xs font-bold tracking-wider text-[#c17c61]">YOUR ACCOUNT</p>
           <h1 className="mt-2 text-2xl font-extrabold">สวัสดี {profile?.display_name || user.email}</h1>

@@ -1,7 +1,7 @@
-# Kinrai — Product Definition
+# Kinaraid — Product Definition
 
 ## Vision
-Make everyday food decisions easier for people who share a household. Kinrai remembers what each member enjoys, finds meals both can accept, and turns a vague “what should we eat?” into a clear decision.
+Make everyday food decisions easier for people who share a household. Kinaraid remembers what each member enjoys, finds meals both can accept, and turns a vague “what should we eat?” into a clear decision.
 
 ## Product pillars
 1. **Understand** — individual and shared preferences, allergies, dietary restrictions, dislikes, and temporary cravings.

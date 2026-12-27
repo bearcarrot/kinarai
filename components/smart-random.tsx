@@ -95,7 +95,7 @@ export function SmartRandom({
           <>
             {selected.imageUrl ? <img src={selected.imageUrl} alt={selected.name} className="h-64 w-full object-cover sm:h-80" /> : <div className="grid h-64 place-items-center bg-[#e9efe4] text-[#64866b]"><ChefHat size={48}/></div>}
             <div className="p-6 sm:p-8">
-              <p className="text-xs font-bold tracking-wider text-[#c17c61]">VERIFIED KINARAI PICK</p>
+              <p className="text-xs font-bold tracking-wider text-[#c17c61]">VERIFIED KINARAID PICK</p>
               <h2 className="mt-2 text-3xl font-extrabold">{selected.name}</h2>
               <p className="mt-1 text-sm text-[#81776c]">{selected.nameEn ?? selected.cuisine} · {selected.category}</p>
               <div className="mt-5 rounded-2xl bg-[#fff9f2] p-4">
@@ -131,6 +131,9 @@ export function SmartRandom({
       <aside className="space-y-4">
         <div className="rounded-[24px] border border-[#eee5d9] bg-white p-5">
           <h3 className="font-extrabold">ตั้งค่าการสุ่ม</h3>
+          <details className="mt-3 rounded-xl bg-[#fff9f2] p-3">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#675c52] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c55b42]">ตัวกรองและงบประมาณ <span aria-hidden="true">⌄</span></summary>
+            <div className="mt-3">
           <label className="mt-4 block text-sm font-semibold text-[#81776c]" htmlFor="food-category">ประเภทอาหาร</label>
           <select id="food-category" value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-[#eaded2] bg-white px-3 text-sm"><option value="all">ทุกประเภท</option>{categories.map((value) => <option key={value} value={value}>{value}</option>)}</select>
           <label className="mt-3 block text-sm font-semibold text-[#81776c]" htmlFor="food-cuisine">สไตล์อาหาร</label>
@@ -144,6 +147,8 @@ export function SmartRandom({
           <div className="mt-4 flex items-center justify-between text-sm"><label htmlFor="smart-budget" className="font-semibold text-[#81776c]">งบต่อมื้อ</label><b>฿{budget}</b></div>
           <input id="smart-budget" type="range" min="40" max="1000" step="10" value={budget} onChange={(event) => setBudget(Number(event.target.value))} className="mt-3 w-full accent-[#e86f51]"/>
           <label className="mt-3 flex items-start gap-2 text-xs leading-5 text-[#81776c]"><input type="checkbox" checked={includeUnknownPrice} onChange={(event) => setIncludeUnknownPrice(event.target.checked)} className="mt-1 accent-[#e86f51]"/> รวมเมนูที่ไม่มีราคาอ้างอิง (อาจเกินงบ)</label>
+          </div>
+          </details>
           <button onClick={roll} disabled={Boolean(blockedReason) || candidates.length === 0} className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#e86f51] text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"><Sparkles size={16}/> สุ่มเมนูที่เหมาะกับเรา</button>
           <button onClick={() => void sendFeedback("rerolled")} disabled={Boolean(blockedReason) || candidates.length === 0 || feedbackPending} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#eee5d9] text-sm font-bold disabled:opacity-40"><RefreshCw size={15}/> สุ่มอีกครั้ง</button>
         </div>
