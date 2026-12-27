@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 const eventTypes = ["liked", "skipped", "rerolled", "confirmed", "cooked", "ordered", "not_now"] as const;
@@ -38,6 +37,5 @@ export async function recordFoodFeedback(
   });
   if (error) return { ok: false, error: "บันทึกความเห็นไม่สำเร็จ กรุณาลองอีกครั้ง" };
 
-  revalidatePath("/smart-random");
   return { ok: true };
 }
