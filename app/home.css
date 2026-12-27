@@ -1,0 +1,5 @@
+/* Home signature: the table spins once and settles. Reduced motion is handled in globals.css. */
+.susan, .susan .dish { animation: susan 1.6s cubic-bezier(.2,.7,.2,1) both; }
+.susan .dish { animation-name: dish-upright; }
+@keyframes susan { from { rotate: -200deg; } }
+@keyframes dish-upright { from { rotate: 200deg; } }
