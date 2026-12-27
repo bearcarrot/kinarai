@@ -1,4 +1,4 @@
-# Kinarai Design System
+# Kinaraid Design System
 
 ## Direction
 Warm, fresh, appetizing, friendly, and quietly premium. Avoid a dark developer-tool aesthetic. Food photography should feel natural, abundant, and editorial rather than like generic stock UI.

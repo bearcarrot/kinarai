@@ -33,6 +33,7 @@ export function KinaraidApp() {
   const [tab,setTab] = useState<Tab>("home");
   const [meal] = useState<Meal>(meals[0]);
   const [saved,setSaved] = useState<string[]>([]);
+  const [storageLoaded,setStorageLoaded] = useState(false);
   const [votes,setVotes] = useState<Record<string,string>>({});
   const [mealType,setMealType] = useState("มื้อเย็น");
   const [budget,setBudget] = useState(180);
@@ -47,11 +48,24 @@ export function KinaraidApp() {
 
   useEffect(() => {
     try {
-      const raw=localStorage.getItem("kinaraid-demo-v1") ?? localStorage.getItem("kinrai-demo-v1");
-      if(raw){const data=JSON.parse(raw);setSaved(data.saved??[]);setPrefs(data.prefs??{});setRestrictions(data.restrictions??["ถั่วลิสง"]);setPlanned(data.planned??[]);}
+      const current=localStorage.getItem("kinaraid-demo-v1");
+      const legacy=localStorage.getItem("kinrai-demo-v1");
+      const raw=current ?? legacy;
+      if(raw){
+        const data=JSON.parse(raw);
+        setSaved(data.saved??[]);
+        setPrefs(data.prefs??{});
+        setRestrictions(data.restrictions??["ถั่วลิสง"]);
+        setPlanned(data.planned??[]);
+        if(!current && legacy){
+          localStorage.setItem("kinaraid-demo-v1",legacy);
+          localStorage.removeItem("kinrai-demo-v1");
+        }
+      }
+      setStorageLoaded(true);
     } catch {}
   },[]);
-  useEffect(() => { try { localStorage.setItem("kinaraid-demo-v1",JSON.stringify({saved,prefs,restrictions,planned})); } catch {} },[saved,prefs,restrictions,planned]);
+  useEffect(() => { if(!storageLoaded)return; try { localStorage.setItem("kinaraid-demo-v1",JSON.stringify({saved,prefs,restrictions,planned})); } catch {} },[storageLoaded,saved,prefs,restrictions,planned]);
 
   const roll = () => router.push("/smart-random");
   const toggleSaved = (id:string) => setSaved(s=>s.includes(id)?s.filter(x=>x!==id):[id,...s]);
