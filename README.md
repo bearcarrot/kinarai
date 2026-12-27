@@ -1,4 +1,4 @@
-# KINARAIDD
+# KINARAID
 
 **Less Thinking. More Eating.**
 
