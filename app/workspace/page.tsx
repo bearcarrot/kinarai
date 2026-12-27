@@ -28,7 +28,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
   const activeSection = sections.find((section) => section === params.section) ?? "overview";
   const savedMessages: Record<string, string> = { plan: "สร้างแผนอาหารแล้ว", meal: "เพิ่มมื้ออาหารแล้ว", room: "สร้าง Decision Room แล้ว", budget: "บันทึกงบประมาณแล้ว", expense: "บันทึกค่าใช้จ่ายแล้ว", list: "สร้าง Shopping List แล้ว", item: "อัปเดตรายการซื้อของแล้ว", "meal-status": "อัปเดตสถานะมื้ออาหารแล้ว", generated: "เติมมื้อที่ว่างในแผนแล้ว", decision: "ยืนยันเมนูร่วมกันแล้ว", "shopping-list": "สร้าง Shopping List จากเมนูที่ตรวจสอบแล้ว", "inventory-covers-plan": "วัตถุดิบในสต็อกเพียงพอสำหรับแผนนี้ ไม่ต้องซื้อเพิ่ม", "plan-already-filled": "แผนนี้มีมื้ออาหารครบแล้ว ระบบไม่ได้เปลี่ยนมื้อเดิม" };
   const savedMessage = params.saved ? savedMessages[params.saved] : null;
-  const emptyResult = { data: [] as any[], error: null };
+  const emptyResult = { data: [] as never[], error: null };
   const needsPlanner = activeSection === "planner";
   const needsDecision = activeSection === "decision";
   const needsBudget = activeSection === "budget";

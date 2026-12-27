@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowRight, ChefHat, ExternalLink, RefreshCw, Sparkles } from "lucide-react";
+import { ArrowRight, ChefHat, ExternalLink, LoaderCircle, RefreshCw, Sparkles } from "lucide-react";
 import { recordFoodFeedback } from "@/app/actions/food-feedback";
 
 type Food = {
@@ -110,9 +110,9 @@ export function SmartRandom({
               <a href={selected.sourceUrl} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#64866b]"><ExternalLink size={15}/> {selected.sourceName ?? "ดูแหล่งข้อมูลเมนู"}</a>
               <p className="mt-2 text-[11px] text-[#958a7f]">ตรวจสอบข้อมูลเมื่อ {new Date(selected.verifiedAt).toLocaleDateString("th-TH")}</p>
               <div className="mt-6 grid gap-2 sm:grid-cols-3">
-                <button onClick={() => void sendFeedback("liked")} disabled={feedbackPending} className="min-h-11 rounded-full border border-[#eaded2] px-3 text-xs font-bold disabled:opacity-50">ชอบเมนูนี้</button>
-                <button onClick={() => void sendFeedback("cooked")} disabled={feedbackPending} className="min-h-11 rounded-full bg-[#e9efe4] px-3 text-xs font-bold text-[#526b53] disabled:opacity-50">กินเมนูนี้แล้ว</button>
-                <button onClick={() => void sendFeedback("skipped")} disabled={feedbackPending} className="min-h-11 rounded-full bg-[#fff0e8] px-3 text-xs font-bold text-[#bd5a40] disabled:opacity-50">ไม่เลือกเมนูนี้</button>
+                <button onClick={() => void sendFeedback("liked")} disabled={feedbackPending} aria-busy={feedbackPending} className="min-h-11 rounded-full border border-[#eaded2] px-3 text-xs font-bold disabled:opacity-50">{feedbackPending ? <><LoaderCircle size={14} className="mr-1 inline animate-spin"/>กำลังบันทึก…</> : "ชอบเมนูนี้"}</button>
+                <button onClick={() => void sendFeedback("cooked")} disabled={feedbackPending} aria-busy={feedbackPending} className="min-h-11 rounded-full bg-[#e9efe4] px-3 text-xs font-bold text-[#526b53] disabled:opacity-50">{feedbackPending ? <><LoaderCircle size={14} className="mr-1 inline animate-spin"/>กำลังบันทึก…</> : "กินเมนูนี้แล้ว"}</button>
+                <button onClick={() => void sendFeedback("skipped")} disabled={feedbackPending} aria-busy={feedbackPending} className="min-h-11 rounded-full bg-[#fff0e8] px-3 text-xs font-bold text-[#bd5a40] disabled:opacity-50">{feedbackPending ? <><LoaderCircle size={14} className="mr-1 inline animate-spin"/>กำลังบันทึก…</> : "ไม่เลือกเมนูนี้"}</button>
               </div>
               {feedbackMessage && <p role="status" className="mt-3 text-xs text-[#64866b]">{feedbackMessage}</p>}
             </div>
